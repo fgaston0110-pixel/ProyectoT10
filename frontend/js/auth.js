@@ -28,8 +28,9 @@
     // Envuelve fetch para agregar automáticamente el token en peticiones al backend.
     window.fetch = (entrada, opciones = {}) => {
         const url = typeof entrada === 'string' ? entrada : entrada.url;
-        // Solo agrega Authorization a peticiones dirigidas al servidor local del turnero.
-        if (/^https?:\/\/(localhost|127\.0\.0\.1):3001(?:\/|$)/i.test(url)) {
+        // Agrega Authorization a las peticiones dirigidas al backend local o a Render.
+        if (/^https?:\/\/(?:localhost|127\.0\.0\.1):3001(?:\/|$)/i.test(url) ||
+            /^https:\/\/proyectot10-61f8\.onrender\.com(?:\/|$)/i.test(url)) {
             // Prepara las cabeceras HTTP de la solicitud.
             const headers = new Headers(opciones.headers || (entrada instanceof Request ? entrada.headers : undefined));
             // Si hay token, agrega Authorization: Bearer para que Express lo verifique.

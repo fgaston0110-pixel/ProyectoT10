@@ -521,7 +521,7 @@
   <script>
    const $ = id => document.getElementById(id);
 // Dirección del servidor Express: aquí se envían las peticiones HTTP.
-const API = "http://localhost:3001";
+const API = "https://proyectot10-61f8.onrender.com";
 // Recupera datos temporales de sesión guardados en el navegador.
 const idProfesional = localStorage.getItem("id_profesional");
 let turnoSeleccionadoAtencion = null;
@@ -856,7 +856,7 @@ async function cargarAgendaProfesional() {
             throw new Error("No se encontró el perfil profesional de la sesión.");
         }
 
-        const respuesta = await fetch(`http://localhost:3001/horario/profesional/${id}`);
+        const respuesta = await fetch(`https://proyectot10-61f8.onrender.com/horario/profesional/${id}`);
         const horarios = await respuesta.json();
         if (!respuesta.ok) {
             throw new Error(horarios.mensaje || "No se pudieron consultar los horarios.");

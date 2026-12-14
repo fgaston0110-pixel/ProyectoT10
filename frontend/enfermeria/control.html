@@ -97,7 +97,7 @@ button {
    </form>
   </section>
   <script>
-   const API = 'http://localhost:3001';
+   const API = 'https://proyectot10-61f8.onrender.com';
 const $ = id => document.getElementById(id);
 function mensaje(t, error = false) { $('mensaje').textContent = t; $('mensaje').style.color = error ? '#fecaca' : '#bbf7d0'; }
 async function peticion(ruta, opciones) { const r = await fetch(API + ruta, opciones); const dato = await r.json(); if (!r.ok)
