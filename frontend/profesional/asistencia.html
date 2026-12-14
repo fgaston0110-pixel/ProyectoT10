@@ -521,7 +521,9 @@
   <script>
    const $ = id => document.getElementById(id);
 // Dirección del servidor Express: aquí se envían las peticiones HTTP.
-const API = "https://proyectot10-61f8.onrender.com";
+const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:3001'
+    : 'https://proyectot10-61f8.onrender.com';
 // Recupera datos temporales de sesión guardados en el navegador.
 const idProfesional = localStorage.getItem("id_profesional");
 let turnoSeleccionadoAtencion = null;

@@ -141,7 +141,9 @@ button:disabled {
    </button>
   </div>
   <script>
-   const API = 'https://proyectot10-61f8.onrender.com';
+   const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:3001'
+    : 'https://proyectot10-61f8.onrender.com';
 const $ = id => document.getElementById(id);
 let profesionales = [];
 let seleccionado = null;

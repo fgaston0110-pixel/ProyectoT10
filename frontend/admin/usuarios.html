@@ -363,7 +363,9 @@
   </section>
   <script>
    // Dirección del servidor Express.
-const API = 'https://proyectot10-61f8.onrender.com';
+const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:3001'
+    : 'https://proyectot10-61f8.onrender.com';
 const $ = (id) => document.getElementById(id);
 const roles = [[1, 'Administrador general'], [2, 'Paciente'], [3, 'Profesional'], [4, 'Root'], [5, 'Administrativo'], [6, 'Enfermería']];
 const soyRoot = localStorage.getItem('rol') === 'Root';

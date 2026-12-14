@@ -232,7 +232,9 @@
   <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
   <script>
    // Dirección del servidor Express: aquí se envían las peticiones HTTP.
-const API = 'https://proyectot10-61f8.onrender.com';
+const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:3001'
+    : 'https://proyectot10-61f8.onrender.com';
 const listado = document.getElementById('lista-atenciones');
 const estado = document.getElementById('estado-pagina');
 const detalle = document.getElementById('detalle-atencion');

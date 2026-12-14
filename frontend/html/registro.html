@@ -127,7 +127,9 @@
   <script>
    // Dirección de la API de nuestro servidor Express.
 // Dirección del servidor Express: aquí se envían las peticiones HTTP.
-const API = 'https://proyectot10-61f8.onrender.com';
+const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:3001'
+    : 'https://proyectot10-61f8.onrender.com';
 // Muestra mensajes dentro de la página sin usar alert().
 // Función mensaje(): encapsula una tarea para reutilizarla en esta pantalla.
 function mensaje(texto, tipo = 'info') {
