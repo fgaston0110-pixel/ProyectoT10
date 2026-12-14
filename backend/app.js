@@ -1983,19 +1983,26 @@ app.get("/mis-atenciones", verificarPaciente, async (req, res) => {
 });
 // Crea tablas faltantes según modelos, sin intentar alterar la estructura de las existentes.
 sequelize.sync({ alter: false })
-    .then(async () => {
-    for (const [id_rol, tipo_rol] of [[1, "Administrador general"], [2, "Paciente"], [3, "Profesional"], [4, "Root"], [5, "Administrativo"], [6, "Enfermería"]]) {
-        const [registro] = await Rol.findOrCreate({ where: { id_rol }, defaults: { tipo_rol } });
-        if (registro.tipo_rol !== tipo_rol)
-            await registro.update({ tipo_rol });
-    }
-})
     .then(() => {
-    console.log("Base sincronizada");
-    app.listen(3001, () => {
-        console.log("Servidor en puerto 3001");
-    });
-})
+
+        // Muestra un mensaje cuando la base de datos se sincroniza.
+        console.log("Base sincronizada");
+
+        // Utiliza el puerto de Render o el puerto 3001 en modo local.
+        const PORT = process.env.PORT || 3001;
+
+        // Inicia el servidor para recibir solicitudes HTTP.
+        app.listen(PORT, "0.0.0.0", () => {
+
+            // Muestra el puerto donde está funcionando el servidor.
+            console.log(`Servidor en puerto ${PORT}`);
+
+        });
+
+    })
     .catch(error => {
-    console.log(error);
-});
+
+        // Muestra el error si falla la conexión o sincronización.
+        console.error("Error al sincronizar la base de datos:", error);
+
+    });

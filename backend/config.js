@@ -1,26 +1,39 @@
-// CONFIGURACIÓN DE LA BASE DE DATOS: centraliza la conexión Sequelize ↔ PostgreSQL.
-// traigo las variables de entorno en .env
-require('dotenv').config();
-// Instancio mi constructor de la librería Sequelize en sequelize 
-const { Sequelize } = require('sequelize');
-// Destructuro las variables de entorno
-const { DB_USER, DB_PASSWORD, DB_HOST } = process.env;
-// Conecto a la base de datos
-// Segun la documentacion de Sequelize
-// https://sequelize.org/docs/v6/getting-started/#setting-up-a-connection
-// puedo conectarme de la manera que sigue:
-// const sequelize = new Sequelize ('personas', 'postgres','1234', 
-//     {host: 'localhost',dialect: 'postgres',
-//     });
-// O usando las variables de entorno como sigue:
-// sequelize es la instanciación de la libreria Sequelize, este va
-// a servir para adecuarlo a mi proyecto particular
-// Instancia de Sequelize: centraliza credenciales, host y dialecto de PostgreSQL.
-const sequelize = new Sequelize(`postgres://${DB_USER}:${DB_PASSWORD}@${DB_HOST}/hospital`, {
-    logging: false, // set to console.log to see the raw SQL queries
-    native: false, // lets Sequelize know we can use pg-native for ~30% more speed
-    host: "localhost",
-    dialect: "postgres"
-});
-// Exporto la conexión  
+// Carga las variables de entorno del archivo .env.
+require("dotenv").config();
+
+// Importa Sequelize para conectarnos a PostgreSQL.
+const { Sequelize } = require("sequelize");
+
+// Declara la variable que almacenará la conexión.
+let sequelize;
+
+// Comprueba si tenemos configurada una base de datos en Neon.
+if (process.env.DATABASE_URL) {
+
+    // Utiliza la dirección de conexión proporcionada por Neon.
+    sequelize = new Sequelize(process.env.DATABASE_URL, {
+
+        // Indica que nuestra base de datos es PostgreSQL.
+        dialect: "postgres",
+
+        // Evita mostrar las consultas SQL en la terminal.
+        logging: false
+    });
+
+} else {
+
+    // Si no tenemos DATABASE_URL, utiliza PostgreSQL local.
+    sequelize = new Sequelize(
+        "hospital",
+        process.env.DB_USER,
+        process.env.DB_PASSWORD,
+        {
+            host: process.env.DB_HOST || "localhost",
+            dialect: "postgres",
+            logging: false
+        }
+    );
+}
+
+// Exporta la conexión para utilizarla en los modelos.
 module.exports = sequelize;
