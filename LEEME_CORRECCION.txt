@@ -1,0 +1,4 @@
+Se corrigio el espaciado excesivo del detalle de Mis atenciones.
+Reemplaza frontend/paciente/mis_atenciones.html.
+No hace falta cambiar el backend ni la base de datos.
+Actualiza el navegador con Ctrl+F5.

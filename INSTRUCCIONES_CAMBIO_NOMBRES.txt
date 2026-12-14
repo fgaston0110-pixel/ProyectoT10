@@ -1,0 +1,19 @@
+ProyectoT - cambio de nombres de pantallas y carpetas
+
+CAMBIOS:
+frontend/html/alumno.html -> frontend/html/panel_paciente.html
+frontend/html/indicealum.html -> frontend/html/menu_paciente.html
+frontend/html/indiceprof.html -> frontend/html/menu_profesional.html
+frontend/html/profesor.html -> frontend/html/panel_profesional.html
+frontend/html/usulol.html -> frontend/html/inicio_sesion.html
+frontend/alumno/ -> frontend/paciente/
+frontend/profesor/ -> frontend/profesional/
+
+Todos los enlaces y referencias correspondientes en los archivos del proyecto fueron actualizados.
+
+IMPORTANTE:
+- El ZIP omite node_modules/ (se recupera con npm install), .git/ (historial de tu copia local) y backend/.env (contraseñas privadas).
+- Conserva tu .env original de backend. Si armas una instalación desde cero, copia .env.example a .env y completa los valores.
+- Para NO conservar archivos con nombres anteriores, extrae en una nueva carpeta o elimina manualmente los 5 HTML y las carpetas alumno/ y profesor/ viejas.
+- Inicia backend con cd backend; npm install; node app.js, y frontend con Live Server en frontend/html/inicio_sesion.html.
+- Los registros de PostgreSQL no son modificados por este cambio.

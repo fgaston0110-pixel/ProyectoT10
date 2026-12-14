@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Formulario de acceso: valida usuario y clave contra la API y abre el panel del rol. -->
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Iniciar sesión
+  </title>
+  <link href="../css/principal.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   /* Se conserva el tamaño y distribución original de principal.css / registo.css. */
+.login-container {
+    max-width: calc(100vw - 28px);
+}
+.login-container input, .login-container select {
+    max-width: 100%;
+}
+.login-container button:disabled {
+    opacity: .55;
+    cursor: wait;
+    transform: none;
+}
+.mensaje-app {
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin: 12px 0;
+    font-weight: 600;
+    line-height: 1.45;
+    background: #15233b;
+    color: #e2e8f0;
+    border: 1px solid #64748b;
+    overflow-wrap: anywhere;
+}
+.mensaje-app[hidden] {
+    display: none;
+}
+.mensaje-app.error {
+    background: #4c1d24;
+    color: #fecaca;
+    border-color: #ef4444;
+}
+.mensaje-app.ok {
+    background: #12382b;
+    color: #bbf7d0;
+    border-color: #22c55e;
+}
+.mensaje-app.info {
+    background: #172d52;
+    color: #bfdbfe;
+    border-color: #60a5fa;
+}
+.enlace-form {
+    text-align: center;
+    display: block;
+    color: #dbeafe;
+    margin-top: 12px;
+}
+/* El bloque de profesional sigue oculto hasta que se selecciona su rol. */
+#datos-profesional[hidden] {
+    display:none;
+}
+#datos-profesional label {
+    color: white;
+}
+#datos-profesional select {
+    padding: 9px;
+    border-radius: 8px;
+}
+  </style>
+ </head>
+ <body>
+  <div class="login-container">
+   <!-- FORMULARIO: reúne datos del usuario antes de enviarlos al backend. -->
+   <form id="form-login">
+    <h2>
+     Iniciar sesión
+    </h2>
+    <label for="usu">
+     Usuario
+    </label>
+    <input autocomplete="username" id="usu" name="usu" required=""/>
+    <label for="contr">
+     Contraseña
+    </label>
+    <input autocomplete="current-password" id="contr" required="" type="password"/>
+    <button id="boton-login" type="submit">
+     <strong>
+      Iniciar sesión
+     </strong>
+    </button>
+    <div aria-live="polite" class="mensaje-app" hidden="" id="mensaje-app" role="status">
+    </div>
+    <a class="enlace-form" href="registro.html">
+     Registrarse como nuevo usuario
+    </a>
+   </form>
+  </div>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = 'http://localhost:3001';
+// Función mensaje(): encapsula una tarea para reutilizarla en esta pantalla.
+function mensaje(texto, tipo = 'info') {
+    // Selecciona la zona de mensajes visible dentro del formulario.
+    const el = document.getElementById('mensaje-app');
+    // Coloca el mensaje como texto seguro, sin interpretarlo como HTML.
+    el.textContent = texto;
+    // Elige el estilo de información, éxito o error según la operación.
+    el.className = 'mensaje-app ' + tipo;
+    // Hace visible el mensaje que estaba oculto.
+    el.hidden = false;
+}
+// Función leerJSON(): encapsula una tarea para reutilizarla en esta pantalla.
+async function leerJSON(respuesta) {
+    // Lee el cuerpo de la respuesta HTTP como texto.
+    const texto = await respuesta.text();
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Convierte el JSON en un objeto; si no hay texto, devuelve un objeto vacío.
+        return texto ? JSON.parse(texto) : {};
+    }
+    catch {
+        throw new Error('El servidor no devolvió JSON. Revisá que el backend esté activo y la ruta exista.');
+    }
+}
+// Validamos las credenciales y enviamos cada rol a su panel.
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById('form-login').addEventListener('submit', async (e) => {
+    // Evita que el formulario recargue la página; así controlamos el envío con JavaScript.
+    e.preventDefault();
+    // Busca el botón del formulario para desactivarlo mientras se procesa la petición.
+    const boton = document.getElementById('boton-login');
+    // Lee el usuario ingresado y elimina espacios sobrantes.
+    const nombre = document.getElementById('usu').value.trim();
+    // Lee la contraseña tal como fue escrita, sin modificarla.
+    const contraseña = document.getElementById('contr').value;
+    if (!nombre || !contraseña) {
+        mensaje('Completá usuario y contraseña.', 'error');
+        return;
+    }
+    // Evita pulsaciones repetidas que podrían enviar la misma solicitud dos veces.
+    boton.disabled = true;
+    mensaje('Verificando tus datos...');
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        // Envía las credenciales a POST /login para verificarlas en PostgreSQL.
+        const respuesta = await fetch(API + '/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, contraseña })
+        });
+        // Convierte a objeto JavaScript la respuesta JSON recibida del servidor.
+        const resultado = await leerJSON(respuesta);
+        // Si el HTTP informa un error, lanza una excepción con su mensaje.
+        if (!respuesta.ok)
+            throw new Error(resultado.mensaje || 'No se pudo iniciar sesión.');
+        if (!resultado.persona || !resultado.persona.id_persona) {
+            throw new Error('La cuenta no tiene datos personales asociados.');
+        }
+        // Prepara la dirección del panel al que iremos según el rol autenticado.
+        let destino = null;
+        let idRelacionado = null;
+        // El servidor devuelve el rol y se abre su panel correspondiente.
+        if (resultado.rol === 'Administrador general' || resultado.rol === 'Root') {
+            destino = resultado.rol === 'Root' ? 'root.html' : 'admin.html';
+            // Si es Profesional, busca su perfil y abre el panel médico.
+        }
+        else if (resultado.rol === 'Profesional') {
+            // Realiza una petición HTTP al backend y espera la respuesta.
+            const rp = await fetch(API + '/profesional/persona/' + encodeURIComponent(resultado.persona.id_persona));
+            const p = await leerJSON(rp);
+            if (!rp.ok || !p.id_profesional)
+                throw new Error(p.mensaje || 'No se encontró el profesional.');
+            idRelacionado = ['id_profesional', String(p.id_profesional)];
+            destino = 'panel_profesional.html';
+            // Si es Paciente, abre su panel de turnos personales.
+        }
+        else if (resultado.rol === 'Administrativo') {
+            destino = 'panel_administrativo.html';
+        }
+        else if (resultado.rol === 'Enfermería') {
+            destino = 'panel_enfermeria.html';
+        }
+        else if (resultado.rol === 'Paciente') {
+            if (!resultado.id_paciente)
+                throw new Error('La cuenta no tiene un paciente asociado.');
+            idRelacionado = ['id_paciente', String(resultado.id_paciente)];
+            destino = 'panel_paciente.html';
+        }
+        else {
+            throw new Error('Este tipo de usuario todavía no tiene una página disponible.');
+        }
+        // No inicia sesión si el servidor no entregó un JWT válido.
+        if (!resultado.token) {
+            throw new Error('El servidor aún no entrega el token de sesión. Revisá app.js.');
+        }
+        // Guarda el JWT durante la sesión para enviarlo luego en rutas protegidas.
+        sessionStorage.setItem('token_turnero', resultado.token);
+        localStorage.setItem('persona', JSON.stringify(resultado.persona));
+        // Guarda el nombre de rol para mostrar la interfaz correspondiente (no concede permisos reales).
+        localStorage.setItem('rol', resultado.rol);
+        localStorage.removeItem('id_paciente');
+        localStorage.removeItem('id_profesional');
+        if (idRelacionado)
+            localStorage.setItem(...idRelacionado);
+        mensaje('✅ Inicio de sesión correcto. Ingresando...', 'ok');
+        // Abre el panel que corresponde al rol devuelto por el backend.
+        window.location.href = destino;
+    }
+    catch (err) {
+        console.error(err);
+        mensaje(err.message || 'No se pudo conectar con el servidor.', 'error');
+    }
+    finally {
+        // Vuelve a habilitar el botón, incluso si hubo un error (finally).
+        boton.disabled = false;
+    }
+});
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

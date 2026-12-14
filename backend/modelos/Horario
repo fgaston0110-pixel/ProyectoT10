@@ -1,0 +1,52 @@
+// MODELO HORARIO: define la estructura de datos y sus relaciones en PostgreSQL.
+// sequelize.define describe los campos; cada DataTypes indica su tipo en la base.
+module.exports = (sequelize, DataTypes) => {
+    const Horario = sequelize.define("Horario", {
+        // Identificador del bloque horario generado por el profesional.
+        id_horario: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true
+        },
+        // Identifica al profesional responsable del horario o de la atención.
+        id_profesional: {
+            type: DataTypes.INTEGER,
+            allowNull: false
+        },
+        // Día de la semana al que corresponde el horario.
+        dia: {
+            type: DataTypes.STRING(15),
+            allowNull: false
+        },
+        // Fecha exacta programada por el personal administrativo.
+        // Se deja vacía para conservar horarios antiguos creados por día de la semana.
+        fecha: {
+            type: DataTypes.DATEONLY,
+            allowNull: true
+        },
+        // Hora a partir de la cual comienza este bloque de atención.
+        hora_inicio: {
+            type: DataTypes.TIME,
+            allowNull: false
+        },
+        // Hora en que termina este bloque de atención.
+        hora_fin: {
+            type: DataTypes.TIME,
+            allowNull: false
+        },
+        disponible: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: true
+        }
+    });
+    // Relaciones de Horario
+    // Aquí se definen relaciones como hasOne, belongsTo o hasMany.
+    Horario.associate = (models) => {
+        // Horario pertenece a un Profesional
+        Horario.belongsTo(models.Profesional, {
+            foreignKey: "id_profesional"
+        });
+    };
+    return Horario;
+};

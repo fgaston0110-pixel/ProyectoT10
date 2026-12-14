@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Página del frontend del Sistema de Turnos Médicos. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <title>
+   Agendas
+  </title>
+  <link href="../css/estilo2.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="contenedor">
+   <main>
+    <h1>
+     Agregar turnos disponibles
+    </h1>
+    <div class="formulario-turno">
+     <h2>
+      Nuevo turno
+     </h2>
+     <label>
+      Fecha:
+     </label>
+     <input id="fecha" type="date"/>
+     <label>
+      Horario:
+     </label>
+     <input id="hora" type="time"/>
+     <button class="btn-turno" onclick="agregarTurno()">
+      agregar turno
+     </button>
+    </div>
+    <h1>
+     Turnos cargados
+    </h1>
+    <div class="turnos" id="lista-turnos">
+    </div>
+   </main>
+  </div>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Función agregarTurno(): encapsula una tarea para reutilizarla en esta pantalla.
+function agregarTurno() {
+    let fecha = document.getElementById("fecha").value;
+    let hora = document.getElementById("hora").value;
+    if (fecha === "" || hora === "") {
+        alert("Seleccione una fecha y un horario.");
+        return;
+    }
+    let turnos = JSON.parse(localStorage.getItem("turnosDisponibles")) || [];
+    let nuevoTurno = {
+        fecha: fecha,
+        hora: hora,
+        reservado: false
+    };
+    turnos.push(nuevoTurno);
+    localStorage.setItem("turnosDisponibles", JSON.stringify(turnos));
+    document.getElementById("fecha").value = "";
+    document.getElementById("hora").value = "";
+    mostrarTurnos();
+}
+// Función mostrarTurnos(): encapsula una tarea para reutilizarla en esta pantalla.
+function mostrarTurnos() {
+    let turnos = JSON.parse(localStorage.getItem("turnosDisponibles")) || [];
+    let lista = document.getElementById("lista-turnos");
+    lista.innerHTML = "";
+    turnos.forEach((turno, indice) => {
+        lista.innerHTML += `
+
+            <div class="turno">
+
+                <h2>Turno ${indice + 1}</h2>
+
+                <p>Fecha: ${turno.fecha}</p>
+
+                <p>Horario: ${turno.hora}</p>
+
+                <button
+                    class="btn-volver"
+                    onclick="eliminarTurno(${indice})">
+                    eliminar
+                </button>
+
+            </div>
+
+        `;
+    });
+}
+// Función eliminarTurno(): encapsula una tarea para reutilizarla en esta pantalla.
+function eliminarTurno(indice) {
+    let turnos = JSON.parse(localStorage.getItem("turnosDisponibles")) || [];
+    turnos.splice(indice, 1);
+    localStorage.setItem("turnosDisponibles", JSON.stringify(turnos));
+    mostrarTurnos();
+}
+mostrarTurnos();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

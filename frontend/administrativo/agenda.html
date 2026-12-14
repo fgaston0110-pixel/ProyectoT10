@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Programar turnos
+  </title>
+  <link href="../css/administrador.css" rel="stylesheet"/>
+  <script src="../js/auth.js">
+  </script>
+  <style>
+   .campos {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:16px
+}
+label {
+    display:flex;
+    flex-direction:column;
+    gap:7px
+}
+select,input {
+    padding:12px;
+    border:1px solid #64748b;
+    background:#0f172a;
+    color:white;
+    border-radius:8px
+}
+button {
+    padding:12px 16px;
+    background:#2563eb;
+    color:white;
+    border:0;
+    border-radius:9px;
+    cursor:pointer
+}
+button:disabled {
+    opacity:.5
+}
+.rojo {
+    background:#991b1b
+}
+.horario {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    border-bottom:1px solid #475569;
+    padding:9px 0
+}
+#mensaje {
+    padding:14px
+}
+#mensaje:empty {
+    display:none
+}
+.reloj-card {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+}
+.reloj-card h2 { margin:0 0 8px; }
+.reloj-card p { margin:0; color:#cbd5e1; }
+#reloj { font-size:clamp(1.6rem,4vw,2.7rem); color:#93c5fd; font-variant-numeric:tabular-nums; }
+.info-fecha { align-self:end; color:#93c5fd; margin:0 0 12px; }
+
+  </style>
+ </head>
+ <body>
+  <h1>
+   📅 Programación de agendas
+  </h1>
+  <p>
+   El personal administrativo habilita los turnos de cada profesional. La duración mínima es de 5 minutos.
+  </p>
+  <div aria-live="polite" id="mensaje" role="status">
+  </div>
+  <section class="card reloj-card">
+   <div>
+    <h2>📅 Fecha y hora de la computadora</h2>
+    <p id="fecha-actual" aria-live="off">Cargando fecha...</p>
+   </div>
+   <strong id="reloj" aria-label="Hora actual">--:--:--</strong>
+  </section>
+  <section class="card">
+   <h2>
+    Generar horarios
+   </h2>
+   <form class="campos" id="form">
+    <label>
+     Profesional
+     <select id="profesional" required="">
+     </select>
+    </label>
+    <label>
+     Fecha de atención (desde mañana)
+     <input id="fecha" type="date" required />
+    </label>
+    <p class="info-fecha" id="dia-seleccionado" aria-live="polite">Elegí una fecha futura.</p>
+    <label>
+     Hora de inicio
+     <input id="inicio" required="" step="300" type="time"/>
+    </label>
+    <label>
+     Hora de fin
+     <input id="fin" required="" step="300" type="time"/>
+    </label>
+    <label>
+     Cantidad de turnos
+     <input id="cantidad" max="288" min="1" required="" type="number" value="10"/>
+    </label>
+    <button id="generar" type="submit">
+     Guardar horarios
+    </button>
+   </form>
+   <p id="resumen">
+   </p>
+  </section>
+  <section class="card">
+   <h2>
+    Horarios del profesional
+   </h2>
+   <div id="lista">
+    Seleccioná un profesional.
+   </div>
+  </section>
+  <div class="card" hidden="" id="confirmacion">
+   <h3>
+    Confirmar eliminación
+   </h3>
+   <p id="detalle">
+   </p>
+   <button class="rojo" id="aceptar" type="button">
+    Eliminar horario
+   </button>
+   <button id="cancelar" type="button">
+    Cancelar
+   </button>
+  </div>
+  <script>
+   const API = 'http://localhost:3001';
+const $ = id => document.getElementById(id);
+let profesionales = [];
+let seleccionado = null;
+
+// Obtiene la fecha local, sin conversión a UTC, para el calendario.
+function fechaISOlocal(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function actualizarReloj() {
+    const ahora = new Date();
+    $('reloj').textContent = ahora.toLocaleTimeString('es-AR', { hour12: false });
+    $('fecha-actual').textContent = ahora.toLocaleDateString('es-AR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+}
+
+function actualizarCalendario() {
+    const manana = new Date();
+    manana.setHours(0, 0, 0, 0);
+    manana.setDate(manana.getDate() + 1);
+    $('fecha').min = fechaISOlocal(manana);
+    if (!$('fecha').value || $('fecha').value < $('fecha').min) {
+        $('fecha').value = $('fecha').min;
+    }
+    const [anio, mes, dia] = $('fecha').value.split('-').map(Number);
+    const fechaElegida = new Date(anio, mes - 1, dia, 12);
+    $('dia-seleccionado').textContent = fechaElegida.toLocaleDateString('es-AR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+}
+
+actualizarReloj();
+actualizarCalendario();
+setInterval(() => {
+    actualizarReloj();
+    actualizarCalendario();
+}, 1000);
+$('fecha').addEventListener('change', actualizarCalendario);
+
+function aviso(t, error = false) { $('mensaje').textContent = t; $('mensaje').style.color = error ? '#fecaca' : '#bbf7d0'; }
+function minutos(t) { const [h, m] = t.split(':').map(Number); return 60 * h + m; }
+function resumen() { const a = $('inicio').value, b = $('fin').value, c = Number($('cantidad').value); if (!a || !b || !c) {
+    $('resumen').textContent = '';
+    return;
+} const total = minutos(b) - minutos(a); const duracion = Math.floor(total / c / 5) * 5; $('resumen').textContent = duracion >= 5 ? `Duración aproximada de cada turno: ${duracion} minutos.` : 'No entran tantos turnos. Cada uno requiere al menos 5 minutos.'; }
+['inicio', 'fin', 'cantidad'].forEach(id => $(id).addEventListener('input', resumen));
+async function llamar(ruta, opciones) { const r = await fetch(API + ruta, opciones); const dato = await r.json(); if (!r.ok)
+    throw Error(dato.mensaje || 'Error de comunicación'); return dato; }
+async function iniciar() { try {
+    profesionales = await llamar('/profesional');
+    $('profesional').replaceChildren();
+    const elegir = new Option('Seleccionar profesional', '');
+    $('profesional').append(elegir);
+    for (const p of profesionales) {
+        const persona = p.Persona || {};
+        $('profesional').append(new Option(`${persona.nombre || ''} ${persona.apellido || ''} · ${p.matricula || ''}`, p.id_profesional));
+    }
+}
+catch (e) {
+    aviso(e.message, true);
+} }
+async function listar() { const id = $('profesional').value; const div = $('lista'); div.replaceChildren(); if (!id) {
+    div.textContent = 'Seleccioná un profesional.';
+    return;
+} try {
+    const datos = await llamar(`/horario/profesional/${id}`);
+    if (!datos.length) {
+        div.textContent = 'Sin horarios programados.';
+        return;
+    }
+    for (const h of datos) {
+        const fila = document.createElement('div');
+        fila.className = 'horario';
+        const texto = document.createElement('span');
+        texto.textContent = `${h.dia}${h.fecha ? ' ' + h.fecha.split('-').reverse().join('/') : ' (semanal)'} · ${h.hora_inicio.slice(0, 5)} - ${h.hora_fin.slice(0, 5)}`;
+        const quitar = document.createElement('button');
+        quitar.className = 'rojo';
+        quitar.textContent = 'Quitar';
+        quitar.onclick = () => { seleccionado = h; $('detalle').textContent = `¿Eliminar ${h.dia}${h.fecha ? ' ' + h.fecha.split('-').reverse().join('/') : ''} ${h.hora_inicio.slice(0, 5)}? Solo si no hay reservas vinculadas.`; $('confirmacion').hidden = false; };
+        fila.append(texto, quitar);
+        div.append(fila);
+    }
+}
+catch (e) {
+    aviso(e.message, true);
+} }
+$('profesional').addEventListener('change', listar);
+$('form').addEventListener('submit', async (e) => { e.preventDefault(); $('generar').disabled = true; try {
+    const datos = { id_profesional: Number($('profesional').value), fecha: $('fecha').value, hora_inicio: $('inicio').value, hora_fin: $('fin').value, cantidad_turnos: Number($('cantidad').value) };
+    const r = await llamar('/horarios/generar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+    aviso(r.mensaje);
+    await listar();
+}
+catch (e) {
+    aviso(e.message, true);
+}
+finally {
+    $('generar').disabled = false;
+} });
+$('cancelar').onclick = () => { $('confirmacion').hidden = true; seleccionado = null; };
+$('aceptar').onclick = async () => { if (!seleccionado)
+    return; try {
+    const id = $('profesional').value;
+    const r = await llamar(`/horario/${seleccionado.id_horario}?id_profesional=${id}`, { method: 'DELETE' });
+    aviso(r.mensaje || 'Horario retirado.');
+    $('confirmacion').hidden = true;
+    seleccionado = null;
+    await listar();
+}
+catch (e) {
+    aviso(e.message, true);
+} };
+iniciar();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

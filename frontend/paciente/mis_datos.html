@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Muestra los datos personales relacionados con la sesión. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Mis datos
+  </title>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.tarjeta-paciente {
+    width: 500px;
+    max-width: 90%;
+}
+  </style>
+  <link href="../css/estilo2.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <main>
+   <h1>
+    Mis datos
+   </h1>
+   <div class="tarjeta-paciente">
+    <h2>
+     Información personal
+    </h2>
+    <p>
+     <strong>
+      DNI:
+     </strong>
+     <span id="dni">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Apellido:
+     </strong>
+     <span id="apellido">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Nombre:
+     </strong>
+     <span id="nombre">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Teléfono:
+     </strong>
+     <span id="telefono">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Edad:
+     </strong>
+     <span id="edad">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Email:
+     </strong>
+     <span id="email">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Sexo:
+     </strong>
+     <span id="sexo">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Dirección:
+     </strong>
+     <span id="direccion">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Nacionalidad:
+     </strong>
+     <span id="nacionalidad">
+     </span>
+    </p>
+   </div>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Recupera datos temporales de sesión guardados en el navegador.
+const personaGuardada = localStorage.getItem("persona");
+if (personaGuardada) {
+    const persona = JSON.parse(personaGuardada);
+    document.getElementById("dni").textContent = persona.dni;
+    document.getElementById("apellido").textContent = persona.apellido;
+    document.getElementById("nombre").textContent = persona.nombre;
+    document.getElementById("telefono").textContent = persona.telefono;
+    document.getElementById("edad").textContent = persona.edad;
+    document.getElementById("email").textContent = persona.email;
+    document.getElementById("sexo").textContent = persona.sexo;
+    document.getElementById("direccion").textContent = persona.direccion;
+    document.getElementById("nacionalidad").textContent = persona.nacionalidad;
+}
+else {
+    document.querySelector("main").innerHTML =
+        "<h2>No se encontraron los datos del usuario.</h2>";
+}
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

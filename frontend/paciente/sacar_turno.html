@@ -1,0 +1,139 @@
+```html
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Permite seleccionar un profesional para consultar su disponibilidad. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Seleccionar médico
+  </title>
+  <link href="../css/estilo2.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <main>
+   <h1>
+    Seleccioná una especialidad
+   </h1>
+   <!-- Aquí se cargarán las especialidades desde PostgreSQL -->
+   <div id="listaEspecialidades">
+    <p>
+     Cargando especialidades...
+    </p>
+   </div>
+   <!-- Aquí aparecerán los profesionales de la especialidad elegida -->
+   <div id="listaMedicos">
+   </div>
+   <p id="mensaje">
+   </p>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = "http://localhost:3001";
+// Cargar las especialidades desde la base de datos
+// Función cargarEspecialidades(): encapsula una tarea para reutilizarla en esta pantalla.
+async function cargarEspecialidades() {
+    const contenedor = document.getElementById("listaEspecialidades");
+    const mensaje = document.getElementById("mensaje");
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/especialidades`);
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar las especialidades");
+        }
+        const especialidades = await respuesta.json();
+        contenedor.innerHTML = "";
+        if (especialidades.length === 0) {
+            contenedor.innerHTML =
+                "<p>No hay especialidades registradas.</p>";
+            return;
+        }
+        especialidades.forEach(especialidad => {
+            const boton = document.createElement("button");
+            boton.textContent = especialidad.nombre;
+            // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+            boton.addEventListener("click", function () {
+                mostrarMedicos(especialidad.id_especialidad);
+            });
+            contenedor.appendChild(boton);
+        });
+    }
+    catch (error) {
+        console.error("Error al cargar especialidades:", error);
+        contenedor.innerHTML =
+            "<p>No se pudieron cargar las especialidades.</p>";
+    }
+}
+// Mostrar los profesionales de la especialidad seleccionada
+// Función mostrarMedicos(): encapsula una tarea para reutilizarla en esta pantalla.
+async function mostrarMedicos(idEspecialidad) {
+    const contenedor = document.getElementById("listaMedicos");
+    const mensaje = document.getElementById("mensaje");
+    contenedor.innerHTML = "<p>Cargando profesionales...</p>";
+    mensaje.textContent = "";
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/profesional`);
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar los profesionales");
+        }
+        const profesionales = await respuesta.json();
+        // Filtrar los profesionales por especialidad
+        const filtrados = profesionales.filter(profesional => Number(profesional.id_especialidad) ===
+            Number(idEspecialidad));
+        contenedor.innerHTML = "";
+        if (filtrados.length === 0) {
+            contenedor.innerHTML =
+                "<p>No hay profesionales para esta especialidad.</p>";
+            return;
+        }
+        filtrados.forEach(profesional => {
+            const tarjeta = document.createElement("div");
+            tarjeta.className = "medico";
+            const titulo = document.createElement("h3");
+            const persona = profesional.Persona;
+            if (persona) {
+                titulo.textContent =
+                    `${persona.nombre} ${persona.apellido}`;
+            }
+            else {
+                titulo.textContent = "Nombre no disponible";
+            }
+            const boton = document.createElement("button");
+            boton.textContent = "Elegir médico";
+            // Guardar el identificador y nombre del profesional
+            // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+            boton.addEventListener("click", function () {
+                elegirMedico(profesional.id_profesional, titulo.textContent);
+            });
+            tarjeta.appendChild(titulo);
+            tarjeta.appendChild(boton);
+            contenedor.appendChild(tarjeta);
+        });
+    }
+    catch (error) {
+        console.error("Error al cargar profesionales:", error);
+        contenedor.innerHTML = "";
+        mensaje.textContent =
+            "No se pudieron cargar los profesionales.";
+    }
+}
+// Guardar el profesional seleccionado y pasar a los turnos
+// Función elegirMedico(): encapsula una tarea para reutilizarla en esta pantalla.
+function elegirMedico(idProfesional, nombre) {
+    localStorage.setItem("id_profesional", idProfesional);
+    localStorage.setItem("medicoSeleccionado", nombre);
+    window.location.href = "turnos.html";
+}
+// Cargar las especialidades al abrir la página
+cargarEspecialidades();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

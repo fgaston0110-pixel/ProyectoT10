@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Primer paso del alta: recopila datos personales y los envía al backend. -->
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Registro de persona
+  </title>
+  <link href="../css/registo.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   /* Se conserva el tamaño y distribución original de principal.css / registo.css. */
+.login-container {
+    max-width: calc(100vw - 28px);
+}
+.login-container input, .login-container select {
+    max-width: 100%;
+}
+.login-container button:disabled {
+    opacity: .55;
+    cursor: wait;
+    transform: none;
+}
+.mensaje-app {
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin: 12px 0;
+    font-weight: 600;
+    line-height: 1.45;
+    background: #15233b;
+    color: #e2e8f0;
+    border: 1px solid #64748b;
+    overflow-wrap: anywhere;
+}
+.mensaje-app[hidden] {
+    display: none;
+}
+.mensaje-app.error {
+    background: #4c1d24;
+    color: #fecaca;
+    border-color: #ef4444;
+}
+.mensaje-app.ok {
+    background: #12382b;
+    color: #bbf7d0;
+    border-color: #22c55e;
+}
+.mensaje-app.info {
+    background: #172d52;
+    color: #bfdbfe;
+    border-color: #60a5fa;
+}
+.enlace-form {
+    text-align: center;
+    display: block;
+    color: #dbeafe;
+    margin-top: 12px;
+}
+/* El bloque de profesional sigue oculto hasta que se selecciona su rol. */
+#datos-profesional[hidden] {
+    display:none;
+}
+#datos-profesional label {
+    color: white;
+}
+#datos-profesional select {
+    padding: 9px;
+    border-radius: 8px;
+}
+  </style>
+ </head>
+ <body>
+  <div class="login-container">
+   <!-- FORMULARIO: reúne datos del usuario antes de enviarlos al backend. -->
+   <form id="form-persona">
+    <h2>
+     Registrarse
+    </h2>
+    <label for="dni">
+     DNI
+    </label>
+    <input id="dni" inputmode="numeric" maxlength="20" required=""/>
+    <label for="apellido">
+     Apellido
+    </label>
+    <input id="apellido" required=""/>
+    <label for="nombre">
+     Nombre
+    </label>
+    <input id="nombre" required=""/>
+    <label for="telefono">
+     Teléfono
+    </label>
+    <input id="telefono" required=""/>
+    <label for="edad">
+     Edad
+    </label>
+    <input id="edad" max="120" min="0" required="" type="number"/>
+    <label for="email">
+     Email
+    </label>
+    <input id="email" required="" type="email"/>
+    <label for="sexo">
+     Sexo
+    </label>
+    <input id="sexo" required=""/>
+    <label for="direccion">
+     Dirección
+    </label>
+    <input id="direccion" required=""/>
+    <label for="nacionalidad">
+     Nacionalidad
+    </label>
+    <input id="nacionalidad" required=""/>
+    <button id="boton-continuar" type="submit">
+     Continuar
+    </button>
+    <div aria-live="polite" class="mensaje-app" hidden="" id="mensaje-app" role="status">
+    </div>
+    <a class="enlace-form" href="inicio_sesion.html">
+     Volver al inicio de sesión
+    </a>
+   </form>
+  </div>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección de la API de nuestro servidor Express.
+// Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = 'http://localhost:3001';
+// Muestra mensajes dentro de la página sin usar alert().
+// Función mensaje(): encapsula una tarea para reutilizarla en esta pantalla.
+function mensaje(texto, tipo = 'info') {
+    // Selecciona la zona de mensajes visible dentro del formulario.
+    const el = document.getElementById('mensaje-app');
+    // Coloca el mensaje como texto seguro, sin interpretarlo como HTML.
+    el.textContent = texto;
+    // Elige el estilo de información, éxito o error según la operación.
+    el.className = 'mensaje-app ' + tipo;
+    // Hace visible el mensaje que estaba oculto.
+    el.hidden = false;
+}
+// Función leerJSON(): encapsula una tarea para reutilizarla en esta pantalla.
+async function leerJSON(respuesta) {
+    // Lee el cuerpo de la respuesta HTTP como texto.
+    const texto = await respuesta.text();
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Convierte el JSON en un objeto; si no hay texto, devuelve un objeto vacío.
+        return texto ? JSON.parse(texto) : {};
+    }
+    catch {
+        throw new Error('El servidor no devolvió JSON. Revisá que el backend esté activo y la ruta exista.');
+    }
+}
+// Paso 1: registrar los datos personales y conservar el ID para crear la cuenta.
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById('form-persona').addEventListener('submit', async (e) => {
+    // Evita que el formulario recargue la página; así controlamos el envío con JavaScript.
+    e.preventDefault();
+    // Busca el botón del formulario para desactivarlo mientras se procesa la petición.
+    const boton = document.getElementById('boton-continuar');
+    // Lista los identificadores de los campos que recogeremos del formulario.
+    const campos = ['dni', 'apellido', 'nombre', 'telefono', 'edad', 'email', 'sexo', 'direccion', 'nacionalidad'];
+    // Construye un objeto de datos leyendo los valores de cada campo del HTML.
+    const datos = Object.fromEntries(campos.map(c => [c, document.getElementById(c).value.trim()]));
+    // Evita pulsaciones repetidas que podrían enviar la misma solicitud dos veces.
+    boton.disabled = true;
+    mensaje('Guardando datos personales...');
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        // Envía los datos personales a Express mediante POST /personas.
+        const respuesta = await fetch(API + '/personas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(datos)
+        });
+        // Convierte a objeto JavaScript la respuesta JSON recibida del servidor.
+        const resultado = await leerJSON(respuesta);
+        // Si el HTTP informa un error, lanza una excepción con su mensaje.
+        if (!respuesta.ok)
+            throw new Error(resultado.mensaje || 'No se pudo registrar la persona.');
+        // Comprueba que PostgreSQL haya generado un identificador de persona.
+        if (!resultado.id_persona)
+            throw new Error('El servidor no devolvió el identificador de la persona.');
+        // Guarda temporalmente el ID para recuperarlo desde cuenta.html.
+        localStorage.setItem('id_persona', String(resultado.id_persona));
+        mensaje('✅ Datos guardados. Continuando a la creación de cuenta...', 'ok');
+        // Redirige al segundo paso del registro sin volver a crear la persona.
+        window.location.href = 'cuenta.html';
+    }
+    catch (err) {
+        console.error(err);
+        mensaje(err.message || 'Error al registrar la persona.', 'error');
+    }
+    finally {
+        // Vuelve a habilitar el botón, incluso si hubo un error (finally).
+        boton.disabled = false;
+    }
+});
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

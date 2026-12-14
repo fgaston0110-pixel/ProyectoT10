@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Administrar usuarios
+  </title>
+  <link href="../css/administrador.css" rel="stylesheet"/>
+  <script src="../js/auth.js">
+  </script>
+  <style>
+   /* Diseño oscuro y adaptable: reutilizamos los estilos del administrador. */
+.barra {
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin:16px 0;
+}
+.barra input {
+    min-width: 230px;
+    flex:1;
+}
+.barra label, .formulario label {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    margin:0;
+    gap:6px;
+}
+.formulario {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:14px;
+}
+.formulario .ancho {
+    grid-column:1/-1;
+}
+.acciones {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+}
+.acciones button {
+    padding:8px 10px;
+    font-size:.88rem;
+    white-space:nowrap;
+}
+.boton-rojo {
+    background:#b91c1c;
+}
+.boton-rojo:hover {
+    background:#991b1b;
+}
+.boton-amarillo {
+    background:#a16207;
+}
+.boton-verde {
+    background:#15803d;
+}
+.pill {
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:16px;
+    font-size:.85rem;
+    font-weight:bold;
+}
+.pill.activo {
+    background:#14532d;
+    color:#bbf7d0;
+}
+.pill.inactivo {
+    background:#7f1d1d;
+    color:#fecaca;
+}
+.secundario {
+    color:#cbd5e1;
+}
+[hidden] {
+    display:none !important;
+}
+.controles {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:16px;
+}
+@media (max-width:700px) {
+    .acciones {
+        min-width:190px;
+    }
+}
+  </style>
+ </head>
+ <body>
+  <h1>
+   👥 Gestión de usuarios
+  </h1>
+  <p>
+   Crear cuentas, corregir datos, cambiar roles y habilitar o deshabilitar usuarios. El servidor verifica los permisos de cada rol.
+  </p>
+  <!-- Avisos superiores: reemplazan alert(), sin interrumpir el uso de la página. -->
+  <div aria-live="polite" class="aviso-superior" hidden="" id="mensaje" role="status">
+   <span id="mensaje-texto">
+   </span>
+   <button aria-label="Cerrar aviso" class="aviso-cerrar" id="cerrar-aviso" type="button">
+    ✕
+   </button>
+  </div>
+  <!-- Confirmación personalizada: reemplaza confirm() y prompt() del navegador. -->
+  <div class="fondo-confirmacion" hidden="" id="fondo-confirmacion">
+   <section aria-describedby="detalle-confirmacion" aria-labelledby="titulo-confirmacion" aria-modal="true" class="dialogo-confirmacion" role="dialog">
+    <h2 id="titulo-confirmacion">
+     Confirmar acción
+    </h2>
+    <p id="detalle-confirmacion">
+    </p>
+    <label class="confirmacion-escritura" hidden="" id="etiqueta-confirmacion">
+     Para confirmar, escribí
+     <strong>
+      ELIMINAR
+     </strong>
+     :
+     <input autocomplete="off" id="texto-confirmacion" placeholder="ELIMINAR" spellcheck="false" type="text"/>
+    </label>
+    <div class="controles">
+     <button class="boton-neutro" id="cancelar-confirmacion" type="button">
+      Cancelar
+     </button>
+     <button id="aceptar-confirmacion" type="button">
+      Confirmar
+     </button>
+    </div>
+   </section>
+  </div>
+  <!-- FORMULARIO DE ALTA: crea Persona, Usuario y Paciente/Profesional juntos. -->
+  <section class="card">
+   <h2>
+    ➕ Crear usuario
+   </h2>
+   <p class="secundario">
+    Desde acá se crean las cuentas autorizadas para este rol. Solo Root puede registrar administradores generales.
+   </p>
+   <form class="formulario" id="form-crear">
+    <label>
+     Nombre
+     <input maxlength="50" name="nombre" required=""/>
+    </label>
+    <label>
+     Apellido
+     <input maxlength="50" name="apellido" required=""/>
+    </label>
+    <label>
+     DNI
+     <input maxlength="20" name="dni" required=""/>
+    </label>
+    <label>
+     Edad
+     <input max="120" min="0" name="edad" required="" type="number"/>
+    </label>
+    <label>
+     Teléfono
+     <input maxlength="20" name="telefono"/>
+    </label>
+    <label>
+     Email
+     <input maxlength="100" name="email" type="email"/>
+    </label>
+    <label>
+     Dirección
+     <input maxlength="100" name="direccion"/>
+    </label>
+    <label>
+     Nacionalidad
+     <input maxlength="50" name="nacionalidad"/>
+    </label>
+    <label>
+     Sexo
+     <input maxlength="20" name="sexo"/>
+    </label>
+    <label>
+     Nombre de usuario
+     <input maxlength="30" name="usuario" required=""/>
+    </label>
+    <label>
+     Contraseña
+     <input autocomplete="new-password" minlength="8" name="contraseña" required="" type="password"/>
+    </label>
+    <label>
+     Rol
+     <select id="rol-nuevo" name="id_rol">
+      <option value="2">
+       Paciente
+      </option>
+      <option value="3">
+       Profesional
+      </option>
+      <option value="5">
+       Administrativo
+      </option>
+      <option value="6">
+       Enfermería
+      </option>
+      <option class="solo-root" hidden="" value="1">
+       Administrador general
+      </option>
+     </select>
+    </label>
+    <label class="profesional-campo" hidden="">
+     Matrícula
+     <input id="matricula" maxlength="30" name="matricula"/>
+    </label>
+    <label class="profesional-campo" hidden="">
+     Especialidad
+     <select id="especialidad" name="id_especialidad">
+     </select>
+    </label>
+    <div class="ancho">
+     <button id="btn-crear" type="submit">
+      Registrar usuario
+     </button>
+    </div>
+   </form>
+  </section>
+  <!-- FORMULARIO DE EDICIÓN: no cambia ni contraseñas ni roles. -->
+  <section class="card" hidden="" id="edicion">
+   <h2>
+    ✏️ Editar cuenta
+    <span id="editando">
+    </span>
+   </h2>
+   <form class="formulario" id="form-editar">
+    <label>
+     Usuario
+     <input maxlength="30" name="usuario" required=""/>
+    </label>
+    <label>
+     Nombre
+     <input maxlength="50" name="nombre" required=""/>
+    </label>
+    <label>
+     Apellido
+     <input maxlength="50" name="apellido" required=""/>
+    </label>
+    <label>
+     DNI
+     <input maxlength="20" name="dni" required=""/>
+    </label>
+    <label>
+     Edad
+     <input max="120" min="0" name="edad" required="" type="number"/>
+    </label>
+    <label>
+     Teléfono
+     <input maxlength="20" name="telefono"/>
+    </label>
+    <label>
+     Email
+     <input maxlength="100" name="email" type="email"/>
+    </label>
+    <label>
+     Dirección
+     <input maxlength="100" name="direccion"/>
+    </label>
+    <div class="ancho controles">
+     <button id="btn-editar" type="submit">
+      Guardar cambios
+     </button>
+     <button id="cancelar-edicion" type="button">
+      Cancelar
+     </button>
+    </div>
+   </form>
+  </section>
+  <!-- BUSCADOR Y FILTROS: consultan la lista cargada sin tocar PostgreSQL. -->
+  <section class="card">
+   <h2>
+    📋 Usuarios registrados
+   </h2>
+   <div class="barra">
+    <label>
+     Buscar por nombre, DNI o usuario
+     <input id="buscar" placeholder="Ej.: Pedro o 40123456"/>
+    </label>
+    <label>
+     Rol
+     <select id="filtro-rol">
+      <option value="">
+       Todos
+      </option>
+      <option value="1">
+       Administrador general
+      </option>
+      <option value="2">
+       Paciente
+      </option>
+      <option value="3">
+       Profesional
+      </option>
+      <option value="4">
+       Root
+      </option>
+      <option value="5">
+       Administrativo
+      </option>
+      <option value="6">
+       Enfermería
+      </option>
+     </select>
+    </label>
+    <label>
+     Estado
+     <select id="filtro-estado">
+      <option value="">
+       Todos
+      </option>
+      <option value="true">
+       Activo
+      </option>
+      <option value="false">
+       Deshabilitado
+      </option>
+     </select>
+    </label>
+    <button id="actualizar" type="button">
+     ↻ Actualizar
+    </button>
+   </div>
+   <p class="secundario" id="cantidad">
+   </p>
+   <div style="overflow-x:auto">
+    <table>
+     <thead>
+      <tr>
+       <th>
+        ID
+       </th>
+       <th>
+        Usuario
+       </th>
+       <th>
+        Persona
+       </th>
+       <th>
+        DNI
+       </th>
+       <th>
+        Rol
+       </th>
+       <th>
+        Estado
+       </th>
+       <th>
+        Acciones
+       </th>
+      </tr>
+     </thead>
+     <tbody id="tabla">
+     </tbody>
+    </table>
+   </div>
+  </section>
+  <script>
+   // Dirección del servidor Express.
+const API = 'http://localhost:3001';
+const $ = (id) => document.getElementById(id);
+const roles = [[1, 'Administrador general'], [2, 'Paciente'], [3, 'Profesional'], [4, 'Root'], [5, 'Administrativo'], [6, 'Enfermería']];
+const soyRoot = localStorage.getItem('rol') === 'Root';
+// Los perfiles profesionales solo pueden ser creados por el Administrador general.
+if (soyRoot) {
+    const opcionProfesional = $('rol-nuevo').querySelector('option[value="3"]');
+    if (opcionProfesional) opcionProfesional.remove();
+}
+// La opción de administrador general está reservada a Root.
+document.querySelectorAll('.solo-root').forEach(el => {
+    if (soyRoot)
+        el.hidden = false;
+    else
+        el.remove();
+});
+let usuarios = []; // Lista recibida de PostgreSQL vía API.
+let idEdicion = null; // ID que está editando el administrador.
+// Muestra un aviso dentro de la página; nunca usa alert().
+// Los errores permanecen visibles hasta que la persona los cierre.
+let temporizadorAviso;
+function avisar(mensaje, error = false) {
+    clearTimeout(temporizadorAviso);
+    const aviso = $('mensaje');
+    $('mensaje-texto').textContent = `${error ? '❌' : '✅'} ${mensaje}`;
+    aviso.className = 'aviso-superior ' + (error ? 'aviso-error' : 'aviso-exito');
+    aviso.hidden = false;
+    aviso.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!error)
+        temporizadorAviso = setTimeout(() => { aviso.hidden = true; }, 6500);
+}
+$('cerrar-aviso').addEventListener('click', () => {
+    clearTimeout(temporizadorAviso);
+    $('mensaje').hidden = true;
+});
+// Pregunta dentro de un diálogo propio, sin confirm() ni prompt().
+// Para eliminar exige escribir ELIMINAR; para otras acciones basta confirmar.
+function pedirConfirmacion({ titulo, detalle, destructiva = false }) {
+    return new Promise((resolver) => {
+        const fondo = $('fondo-confirmacion');
+        const aceptar = $('aceptar-confirmacion');
+        const cancelar = $('cancelar-confirmacion');
+        const entrada = $('texto-confirmacion');
+        const etiqueta = $('etiqueta-confirmacion');
+        const anterior = document.activeElement;
+        let finalizado = false;
+        $('titulo-confirmacion').textContent = titulo;
+        $('detalle-confirmacion').textContent = detalle;
+        etiqueta.hidden = !destructiva;
+        entrada.value = '';
+        aceptar.textContent = destructiva ? 'Eliminar definitivamente' : 'Confirmar';
+        aceptar.className = destructiva ? 'boton-rojo' : '';
+        aceptar.disabled = destructiva;
+        fondo.hidden = false;
+        // Limpia todos los eventos al terminar para no duplicarlos en futuras aperturas.
+        function terminar(aceptada) {
+            if (finalizado)
+                return;
+            finalizado = true;
+            fondo.hidden = true;
+            entrada.removeEventListener('input', validarTexto);
+            aceptar.removeEventListener('click', confirmar);
+            cancelar.removeEventListener('click', salir);
+            fondo.removeEventListener('click', salirFondo);
+            document.removeEventListener('keydown', tecla);
+            if (anterior?.focus)
+                anterior.focus();
+            resolver(aceptada);
+        }
+        function validarTexto() { aceptar.disabled = entrada.value.trim() !== 'ELIMINAR'; }
+        function confirmar() { terminar(true); }
+        function salir() { terminar(false); }
+        function salirFondo(evento) { if (evento.target === fondo)
+            terminar(false); }
+        function tecla(evento) {
+            if (evento.key === 'Escape')
+                terminar(false);
+            if (evento.key === 'Tab') {
+                const elementos = destructiva ? [entrada, cancelar, aceptar] : [cancelar, aceptar];
+                const activos = elementos.filter(el => !el.disabled);
+                const primero = activos[0];
+                const ultimo = activos[activos.length - 1];
+                if (evento.shiftKey && document.activeElement === primero) {
+                    evento.preventDefault();
+                    ultimo.focus();
+                }
+                else if (!evento.shiftKey && document.activeElement === ultimo) {
+                    evento.preventDefault();
+                    primero.focus();
+                }
+            }
+        }
+        entrada.addEventListener('input', validarTexto);
+        aceptar.addEventListener('click', confirmar);
+        cancelar.addEventListener('click', salir);
+        fondo.addEventListener('click', salirFondo);
+        document.addEventListener('keydown', tecla);
+        (destructiva ? entrada : cancelar).focus();
+    });
+}
+// Petición al backend. El auth.js agrega el JWT a la cabecera Authorization.
+async function solicitar(ruta, opciones = {}) {
+    const respuesta = await fetch(API + ruta, opciones);
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok)
+        throw new Error(datos.mensaje || `Error HTTP ${respuesta.status}`);
+    return datos;
+}
+// Crea una celda con textContent para impedir inyección de HTML.
+function celda(fila, contenido) {
+    const td = document.createElement('td');
+    td.textContent = contenido ?? '-';
+    fila.append(td);
+    return td;
+}
+function boton(titulo, clase, accion) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = titulo;
+    if (clase)
+        b.className = clase;
+    b.addEventListener('click', accion);
+    return b;
+}
+// Activa matrícula y especialidad únicamente cuando el rol es Profesional.
+function actualizarCamposProfesional() {
+    const mostrar = $('rol-nuevo').value === '3';
+    document.querySelectorAll('.profesional-campo').forEach(el => el.hidden = !mostrar);
+    $('matricula').required = mostrar;
+    $('especialidad').required = mostrar;
+}
+$('rol-nuevo').addEventListener('change', actualizarCamposProfesional);
+actualizarCamposProfesional();
+// Carga el catálogo para que un profesional tenga una especialidad válida.
+async function cargarEspecialidades() {
+    try {
+        const lista = await solicitar('/especialidades');
+        $('especialidad').replaceChildren();
+        for (const esp of lista) {
+            const opcion = document.createElement('option');
+            opcion.value = esp.id_especialidad;
+            opcion.textContent = esp.nombre;
+            $('especialidad').append(opcion);
+        }
+    }
+    catch (error) {
+        avisar('Especialidades: ' + error.message, true);
+    }
+}
+// Consulta GET /admin/usuarios; la contraseña no se recibe desde el backend.
+async function cargar() {
+    try {
+        usuarios = await solicitar('/admin/usuarios');
+        dibujar();
+    }
+    catch (error) {
+        avisar(error.message, true);
+    }
+}
+// Aplica filtros locales y vuelve a dibujar la tabla.
+function dibujar() {
+    const termino = $('buscar').value.trim().toLowerCase();
+    const rol = $('filtro-rol').value;
+    const estado = $('filtro-estado').value;
+    const filtrados = usuarios.filter(u => {
+        const persona = u.Persona || {};
+        const texto = [u.nombre, persona.nombre, persona.apellido, persona.dni].join(' ').toLowerCase();
+        return texto.includes(termino) && (!rol || String(u.id_rol) === rol) &&
+            (!estado || String(u.activo) === estado);
+    });
+    $('cantidad').textContent = `Mostrando ${filtrados.length} de ${usuarios.length} usuarios.`;
+    $('tabla').replaceChildren();
+    for (const u of filtrados) {
+        const fila = document.createElement('tr');
+        celda(fila, u.id_usuario);
+        celda(fila, u.nombre);
+        celda(fila, u.Persona ? `${u.Persona.nombre} ${u.Persona.apellido}` : 'Sin persona');
+        celda(fila, u.Persona?.dni || '-');
+        const rolTd = document.createElement('td');
+        const selector = document.createElement('select');
+        for (const [id, nombre] of roles) {
+            if (id === 4 || (id === 1 && !soyRoot))
+                continue;
+            const opcion = document.createElement('option');
+            opcion.value = id;
+            opcion.textContent = nombre;
+            selector.append(opcion);
+        }
+        if (Number(u.id_rol) === 4)
+            selector.append(new Option('Root', '4'));
+        if (Number(u.id_rol) === 1 && !soyRoot)
+            selector.append(new Option('Administrador general', '1'));
+        selector.value = String(u.id_rol);
+        if (Number(u.id_rol) === 4 || (Number(u.id_rol) === 1 && !soyRoot))
+            selector.disabled = true;
+        rolTd.append(selector);
+        fila.append(rolTd);
+        const estadoTd = document.createElement('td');
+        const etiqueta = document.createElement('span');
+        etiqueta.className = 'pill ' + (u.activo ? 'activo' : 'inactivo');
+        etiqueta.textContent = u.activo ? 'Activo' : 'Deshabilitado';
+        estadoTd.append(etiqueta);
+        fila.append(estadoTd);
+        const accionesTd = document.createElement('td');
+        const grupo = document.createElement('div');
+        grupo.className = 'acciones';
+        if (Number(u.id_rol) === 4 || (Number(u.id_rol) === 1 && !soyRoot)) {
+            grupo.textContent = 'Cuenta protegida';
+        }
+        else
+            grupo.append(boton('Guardar rol', '', () => cambiarRol(u, selector.value)), boton('✏️ Editar', '', () => editar(u)), boton(u.activo ? '🔒 Deshabilitar' : '🔓 Habilitar', u.activo ? 'boton-amarillo' : 'boton-verde', () => cambiarEstado(u)), boton('🗑️ Eliminar', 'boton-rojo', () => eliminar(u)));
+        accionesTd.append(grupo);
+        fila.append(accionesTd);
+        $('tabla').append(fila);
+    }
+}
+['buscar', 'filtro-rol', 'filtro-estado'].forEach(id => {
+    $(id).addEventListener(id === 'buscar' ? 'input' : 'change', dibujar);
+});
+$('actualizar').addEventListener('click', cargar);
+// Crea la cuenta completa mediante una única ruta administrativa.
+$('form-crear').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const formulario = evento.currentTarget;
+    const datos = Object.fromEntries(new FormData(formulario));
+    datos.id_rol = Number(datos.id_rol);
+    datos.edad = Number(datos.edad);
+    if (datos.id_rol === 3)
+        datos.id_especialidad = Number(datos.id_especialidad);
+    $('btn-crear').disabled = true;
+    try {
+        const respuesta = await solicitar('/admin/usuarios', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos)
+        });
+        formulario.reset();
+        actualizarCamposProfesional();
+        await cargar();
+        avisar(respuesta.mensaje);
+    }
+    catch (error) {
+        avisar(error.message, true);
+    }
+    finally {
+        $('btn-crear').disabled = false;
+    }
+});
+// Completa el formulario con los valores actuales de la persona.
+function editar(usuario) {
+    if (!usuario.Persona)
+        return avisar('Esta cuenta no tiene persona asociada.', true);
+    idEdicion = usuario.id_usuario;
+    $('editando').textContent = `#${idEdicion}`;
+    const f = $('form-editar');
+    const valores = { ...usuario.Persona, usuario: usuario.nombre };
+    for (const campo of f.elements) {
+        if (campo.name)
+            campo.value = valores[campo.name] ?? '';
+    }
+    $('edicion').hidden = false;
+    $('edicion').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('cancelar-edicion').addEventListener('click', () => { $('edicion').hidden = true; idEdicion = null; });
+$('form-editar').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (!idEdicion)
+        return;
+    $('btn-editar').disabled = true;
+    try {
+        const datos = Object.fromEntries(new FormData(evento.currentTarget));
+        datos.edad = Number(datos.edad);
+        const r = await solicitar(`/admin/usuarios/${idEdicion}`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos)
+        });
+        $('edicion').hidden = true;
+        idEdicion = null;
+        await cargar();
+        avisar(r.mensaje);
+    }
+    catch (error) {
+        avisar(error.message, true);
+    }
+    finally {
+        $('btn-editar').disabled = false;
+    }
+});
+// Roles: el backend impide asignar perfiles inexistentes.
+async function cambiarRol(usuario, rol) {
+    const nombreRol = roles.find(([id]) => String(id) === String(rol))?.[1] || rol;
+    const confirmado = await pedirConfirmacion({
+        titulo: 'Cambiar rol',
+        detalle: `¿Querés cambiar el rol de ${usuario.nombre} a ${nombreRol}?`
+    });
+    if (!confirmado) {
+        await cargar();
+        return;
+    }
+    try {
+        const r = await solicitar(`/admin/usuarios/${usuario.id_usuario}/rol`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id_rol: Number(rol) })
+        });
+        await cargar();
+        avisar(r.mensaje);
+    }
+    catch (error) {
+        await cargar();
+        avisar(error.message, true);
+    }
+}
+// Deshabilitar no borra datos, y bloquea incluso los JWT emitidos anteriormente.
+async function cambiarEstado(usuario) {
+    const activo = !usuario.activo;
+    const confirmado = await pedirConfirmacion({
+        titulo: activo ? 'Habilitar cuenta' : 'Deshabilitar cuenta',
+        detalle: `¿Querés ${activo ? 'habilitar' : 'deshabilitar'} la cuenta ${usuario.nombre}?`
+    });
+    if (!confirmado)
+        return;
+    try {
+        const r = await solicitar(`/admin/usuarios/${usuario.id_usuario}/estado`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ activo })
+        });
+        await cargar();
+        avisar(r.mensaje);
+    }
+    catch (error) {
+        avisar(error.message, true);
+    }
+}
+// Eliminación permanente solamente si no hay turnos, horarios ni atenciones.
+async function eliminar(usuario) {
+    const confirmado = await pedirConfirmacion({
+        titulo: 'Eliminar usuario',
+        detalle: `Se eliminará la cuenta ${usuario.nombre} y sus datos asociados cuando sea posible. Esta acción es irreversible.`,
+        destructiva: true
+    });
+    if (!confirmado)
+        return;
+    try {
+        const r = await solicitar(`/admin/usuarios/${usuario.id_usuario}`, { method: 'DELETE' });
+        await cargar();
+        avisar(r.mensaje);
+    }
+    catch (error) {
+        avisar(error.message, true);
+    }
+}
+cargarEspecialidades();
+cargar();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

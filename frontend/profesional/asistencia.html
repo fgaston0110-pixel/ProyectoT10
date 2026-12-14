@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Permite revisar turnos y registrar el estado de la asistencia. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Control de asistencia e historial
+  </title>
+  <link href="../css/paciente.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   .principal>h1 {
+    color:#60a5fa;
+    margin-bottom:18px
+}
+.turno {
+    min-height:0;
+    padding:22px;
+    border:1px solid #64748b;
+    border-radius:15px;
+    background:rgba(15,23,42,.9);
+    box-shadow:0 8px 20px rgba(0,0,0,.4);
+    display:flex;
+    flex-direction:column;
+    text-align:left;
+    gap:12px
+}
+.turno h3 {
+    color:#60a5fa;
+    margin:0
+}
+.turno p {
+    color:#cbd5e1;
+    margin:0;
+    line-height:1.5
+}
+.turno button {
+    width:100%;
+    padding:12px;
+    border:0;
+    border-radius:8px;
+    color:#fff;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer
+}
+.turno button:disabled,button:disabled {
+    opacity:.55;
+    cursor:not-allowed
+}
+.boton-datos,.boton-consulta {
+    background:#2563eb
+}
+.boton-llegada {
+    background:#ca8a04
+}
+.boton-finalizar,#guardar-atencion {
+    background:#16a34a
+}
+.boton-ausente,#cancelar-atencion,#cerrar-historial {
+    background:#dc2626
+}
+.estado {
+    font-weight:bold;
+    padding:8px;
+    border-radius:8px;
+    background:#1e293b
+}
+#detalle-turno,#formulario-atencion,#historial-medico,#control-enfermeria {
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:12px;
+    margin-top:24px;
+    padding:22px;
+    color:#fff
+}
+#detalle-turno[hidden],#formulario-atencion[hidden],#historial-medico[hidden],#control-enfermeria[hidden] {
+    display:none
+}
+#detalle-turno h2,#formulario-atencion h2,#historial-medico h2,#control-enfermeria h2 {
+    color:#60a5fa;
+    margin-bottom:16px
+}
+#detalle-turno p,#historial-medico p {
+    margin:10px 0;
+    overflow-wrap:anywhere
+}
+#mensaje,#mensaje-historial,#mensaje-atencion {
+    color:#93c5fd;
+    margin:15px 0
+}
+#form-atencion {
+    display:flex;
+    flex-direction:column;
+    gap:15px
+}
+#form-atencion label {
+    font-weight:bold;
+    color:#cbd5e1
+}
+#form-atencion textarea {
+    width:100%;
+    padding:12px;
+    background:#0f172a;
+    color:#fff;
+    border:1px solid #475569;
+    border-radius:8px;
+    font-size:16px;
+    box-sizing:border-box;
+    resize:vertical
+}
+#form-atencion textarea:focus {
+    outline:2px solid #3b82f6
+}
+.botones-atencion {
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap
+}
+.botones-atencion button,#cerrar-historial {
+    padding:12px 20px;
+    border:0;
+    border-radius:8px;
+    color:white;
+    font-weight:bold;
+    cursor:pointer
+}
+#lista-historial {
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+    margin-top:20px
+}
+.atencion-historial {
+    background:#0f172a;
+    padding:20px;
+    border-radius:10px;
+    border:1px solid #475569
+}
+.atencion-historial h3 {
+    color:#93c5fd;
+    margin-bottom:15px
+}
+.atencion-historial p {
+    color:#cbd5e1;
+    line-height:1.5
+}
+/* Nuevos mensajes y controles */
+.panel-controles {
+    display:flex;
+    gap:12px;
+    align-items:end;
+    flex-wrap:wrap;
+    margin:15px 0 18px;
+    color:#e2e8f0
+}
+.panel-controles label {
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    font-weight:600
+}
+.panel-controles select,.panel-controles button {
+    padding:11px 13px;
+    border-radius:8px;
+    border:1px solid #475569;
+    background:#1e293b;
+    color:#fff;
+    font-size:15px
+}
+.panel-controles button {
+    cursor:pointer;
+    background:#2563eb;
+    border-color:#2563eb
+}
+#notificacion {
+    padding:14px 18px;
+    margin:14px 0;
+    border-radius:11px;
+    border:1px solid #475569;
+    background:#1e293b;
+    color:#e2e8f0;
+    line-height:1.5
+}
+#notificacion[hidden],#confirmar-accion[hidden] {
+    display:none
+}
+#notificacion.exito {
+    background:#052e20;
+    border-color:#16a34a;
+    color:#bbf7d0
+}
+#notificacion.error {
+    background:#3b1018;
+    border-color:#dc2626;
+    color:#fecaca
+}
+#notificacion.info {
+    background:#172554;
+    border-color:#3b82f6;
+    color:#bfdbfe
+}
+#confirmar-accion {
+    margin:15px 0 20px;
+    padding:20px;
+    border:1px solid #f59e0b;
+    border-radius:12px;
+    background:#2b211b;
+    color:#fef3c7
+}
+#confirmar-accion h2 {
+    font-size:20px;
+    margin:0 0 10px
+}
+#confirmar-accion .acciones {
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:15px
+}
+#confirmar-accion button {
+    padding:12px 18px;
+    border:0;
+    border-radius:8px;
+    color:white;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer
+}
+#aceptar-accion {
+    background:#dc2626
+}
+#descartar-accion {
+    background:#475569
+}
+.fecha-destacada {
+    font-size:12px;
+    font-weight:bold;
+    color:#93c5fd;
+    letter-spacing:.04em;
+    text-transform:uppercase
+}
+.turno button:focus-visible,#confirmar-accion button:focus-visible {
+    outline:3px solid #93c5fd;
+    outline-offset:2px
+}
+  
+/* La agenda y los turnos se consultan desde esta única pantalla. */
+.agenda-profesional {
+    margin-bottom: 24px;
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 14px;
+    padding: 18px 22px;
+}
+.agenda-profesional summary {
+    cursor: pointer;
+    color: #60a5fa;
+    font-weight: 700;
+    font-size: 1.25rem;
+    padding: 4px 0;
+}
+.agenda-profesional summary:focus-visible,
+.agenda-profesional button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
+.agenda-profesional .descripcion-agenda { color: #cbd5e1; margin: 14px 0; }
+.agenda-profesional .encabezado-agenda { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.agenda-profesional .actualizar-agenda { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; }
+.agenda-profesional .dia-agenda { margin-top: 16px; padding: 14px; border: 1px solid #475569; border-radius: 12px; background: #0f172a; }
+.agenda-profesional .dia-agenda h3 { margin: 0 0 12px; color: #93c5fd; font-size: 1.05rem; }
+.agenda-profesional .horas-agenda { display: flex; flex-wrap: wrap; gap: 9px; }
+.agenda-profesional .horario-agenda { color: #e2e8f0; background: #24364f; border: 1px solid #475569; border-radius: 8px; padding: 8px 11px; font-variant-numeric: tabular-nums; }
+.agenda-profesional .estado-agenda { color: #cbd5e1; margin: 12px 0 0; }
+
+/* El control de enfermería utiliza las mismas tarjetas que el historial de atenciones. */
+#control-enfermeria .control-mediciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+#control-enfermeria .medicion-enfermeria {
+    padding: 15px 18px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+#control-enfermeria .medicion-enfermeria strong {
+    color: #93c5fd;
+    font-size: 0.96rem;
+}
+#control-enfermeria .medicion-enfermeria span {
+    color: #e2e8f0;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+#cerrar-control {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #475569;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+#cerrar-control:hover { background: #64748b; }
+#cerrar-control:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+</style>
+ </head>
+ <body>
+  <main class="principal">
+   <h1>
+    Agenda y turnos de pacientes
+   </h1>
+   <!-- Los horarios asignados y las atenciones se muestran juntos para evitar navegar entre dos páginas. -->
+   <details class="agenda-profesional" open>
+    <summary>🕐 Mis horarios asignados</summary>
+    <div class="encabezado-agenda">
+     <p class="descripcion-agenda">Estos horarios los carga el personal administrativo. Aquí solamente podés consultarlos.</p>
+     <button class="actualizar-agenda" id="actualizar-agenda" type="button">↻ Actualizar agenda</button>
+    </div>
+    <div aria-live="polite" class="estado-agenda" id="estado-agenda" role="status">Cargando horarios...</div>
+    <div id="lista-agenda"></div>
+   </details>
+   <div class="panel-controles">
+    <label for="filtro-turnos">
+     Mostrar turnos
+     <select id="filtro-turnos">
+      <option value="pendientes">
+       Pendientes de atención
+      </option>
+      <option value="finalizados">
+       Historial: atendidos y ausentes
+      </option>
+      <option value="todos">
+       Todos (hoy primero)
+      </option>
+      <option value="hoy">
+       Solamente hoy
+      </option>
+      <option value="proximos">
+       Próximos por fecha
+      </option>
+      <option value="pasados">
+       Anteriores por fecha
+      </option>
+     </select>
+    </label>
+    <button id="actualizar-turnos" type="button">
+     ↻ Actualizar turnos
+    </button>
+   </div>
+   <div aria-live="polite" hidden="" id="notificacion" role="status">
+   </div>
+   <section aria-labelledby="titulo-confirmar" hidden="" id="confirmar-accion">
+    <h2 id="titulo-confirmar">
+     Confirmar ausencia
+    </h2>
+    <p id="texto-confirmar">
+    </p>
+    <div class="acciones">
+     <button id="aceptar-accion" type="button">
+      Sí, marcar ausencia
+     </button>
+     <button id="descartar-accion" type="button">
+      Cancelar
+     </button>
+    </div>
+   </section>
+   <p id="mensaje" role="status">
+    Cargando turnos...
+   </p>
+   <section aria-label="Turnos de pacientes" class="tarjetas" id="lista-turnos">
+   </section>
+   <section hidden="" id="detalle-turno">
+    <h2>
+     Datos del paciente
+    </h2>
+    <p>
+     <strong>
+      Paciente:
+     </strong>
+     <span id="paciente">
+     </span>
+    </p>
+    <p>
+     <strong>
+      DNI:
+     </strong>
+     <span id="dni">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Teléfono:
+     </strong>
+     <span id="telefono">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Fecha:
+     </strong>
+     <span id="fecha">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Hora del turno:
+     </strong>
+     <span id="hora">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Día:
+     </strong>
+     <span id="dia">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Estado:
+     </strong>
+     <span id="estado-detalle">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Inicio real:
+     </strong>
+     <span id="inicio-real">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Fin real:
+     </strong>
+     <span id="fin-real">
+     </span>
+    </p>
+   </section>
+   <section hidden="" id="formulario-atencion">
+    <h2>
+     Registrar atención médica
+    </h2>
+    <p>
+     <strong>
+      Paciente:
+     </strong>
+     <span id="nombre-paciente-atencion">
+     </span>
+    </p>
+    <!-- FORMULARIO: reúne datos del usuario antes de enviarlos al backend. -->
+    <form id="form-atencion">
+     <label for="motivo-consulta">
+      Motivo de consulta:
+     </label>
+     <textarea id="motivo-consulta" maxlength="2000" required="" rows="3"></textarea>
+     <label for="diagnostico">
+      Diagnóstico:
+     </label>
+     <textarea id="diagnostico" maxlength="2000" required="" rows="3"></textarea>
+     <label for="observaciones">
+      Observaciones:
+     </label>
+     <textarea id="observaciones" maxlength="4000" rows="3"></textarea>
+     <label for="indicaciones">
+      Indicaciones:
+     </label>
+     <textarea id="indicaciones" maxlength="4000" rows="3"></textarea>
+     <div class="botones-atencion">
+      <button id="guardar-atencion" type="submit">
+       Guardar atención
+      </button>
+      <button id="cancelar-atencion" type="button">
+       Cancelar
+      </button>
+     </div>
+    </form>
+    <p id="mensaje-atencion" role="status">
+    </p>
+   </section>
+   <section hidden="" id="control-enfermeria">
+    <h2>
+     🩺 Control previo de enfermería
+    </h2>
+    <div id="control-datos">
+    </div>
+    <button id="cerrar-control" type="button">
+     Cerrar
+    </button>
+   </section>
+   <section hidden="" id="historial-medico">
+    <h2>
+     📋 Historial de atenciones
+    </h2>
+    <p>
+     <strong>
+      Paciente:
+     </strong>
+     <span id="nombre-paciente-historial">
+     </span>
+    </p>
+    <p id="mensaje-historial" role="status">
+    </p>
+    <div id="lista-historial">
+    </div>
+    <button id="cerrar-historial" type="button">
+     Cerrar historial
+    </button>
+   </section>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   const $ = id => document.getElementById(id);
+// Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = "http://localhost:3001";
+// Recupera datos temporales de sesión guardados en el navegador.
+const idProfesional = localStorage.getItem("id_profesional");
+let turnoSeleccionadoAtencion = null;
+let turnosCargados = [];
+let accionPendiente = null;
+let numeroCarga = 0;
+// Función aviso(): encapsula una tarea para reutilizarla en esta pantalla.
+function aviso(texto, tipo = "info") { const nodo = $("notificacion"); nodo.textContent = texto; nodo.className = tipo; nodo.hidden = false; }
+// Función cerrarAccion(): encapsula una tarea para reutilizarla en esta pantalla.
+function cerrarAccion() { accionPendiente = null; $("confirmar-accion").hidden = true; $("aceptar-accion").disabled = false; }
+// Función soloDia(): encapsula una tarea para reutilizarla en esta pantalla.
+function soloDia(fecha) { return fecha.toLocaleDateString("sv-SE"); }
+// Función diaTurno(): encapsula una tarea para reutilizarla en esta pantalla.
+function diaTurno(turno) { const d = new Date(turno.fecha_turno); return Number.isNaN(d.getTime()) ? "" : soloDia(d); }
+// Función ordenarTurnos(): encapsula una tarea para reutilizarla en esta pantalla.
+function ordenarTurnos(a, b) { const hoy = soloDia(new Date()); const da = diaTurno(a), db = diaTurno(b); const grupo = d => d === hoy ? 0 : d > hoy ? 1 : 2; return grupo(da) - grupo(db) || (grupo(da) === 2 ? db.localeCompare(da) : da.localeCompare(db)) || (new Date(a.fecha_turno) - new Date(b.fecha_turno)); }
+// Función pintarTurnos(): encapsula una tarea para reutilizarla en esta pantalla.
+function pintarTurnos() {
+    const contenedor = $("lista-turnos");
+    const mensaje = $("mensaje");
+    const filtro = $("filtro-turnos").value;
+    const hoy = soloDia(new Date());
+    const finalizado = turno => ["atendido", "no_asistio"].includes(turno.estado);
+    contenedor.replaceChildren();
+    const turnos = turnosCargados.filter(turno => {
+        const dia = diaTurno(turno);
+        switch (filtro) {
+            case "pendientes": return !finalizado(turno);
+            case "finalizados": return finalizado(turno);
+            case "hoy": return dia === hoy;
+            case "proximos": return dia >= hoy;
+            case "pasados": return dia < hoy;
+            default: return true;
+        }
+    }).sort((a, b) => {
+        if (filtro === "finalizados")
+            return new Date(b.fecha_turno) - new Date(a.fecha_turno);
+        return ordenarTurnos(a, b);
+    });
+    const pendientes = turnosCargados.filter(t => !finalizado(t)).length;
+    const finalizados = turnosCargados.length - pendientes;
+    mensaje.textContent = turnos.length
+        ? `Mostrando ${turnos.length} turnos. Pendientes: ${pendientes}. Finalizados: ${finalizados}.`
+        : `No hay turnos en esta sección. Pendientes: ${pendientes}. Finalizados: ${finalizados}.`;
+    turnos.forEach(crearTarjeta);
+}
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("filtro-turnos").addEventListener("change", pintarTurnos);
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("actualizar-turnos").addEventListener("click", () => cargarTurnos());
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("descartar-accion").addEventListener("click", cerrarAccion);
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("aceptar-accion").addEventListener("click", async () => { if (!accionPendiente)
+    return; const { idTurno, estado } = accionPendiente; $("aceptar-accion").disabled = true; await cambiarEstado(idTurno, estado); cerrarAccion(); });
+// Función pedirConfirmacion(): encapsula una tarea para reutilizarla en esta pantalla.
+function pedirConfirmacion(turno, estado) { accionPendiente = { idTurno: turno.id_turno, estado }; const persona = turno.Paciente?.Persona; const nombre = persona ? `${persona.nombre} ${persona.apellido}` : "este paciente"; $("texto-confirmar").textContent = `¿Querés marcar como «No asistió» a ${nombre}, con turno ${fechaLegible(turno.fecha_turno)}?`; $("confirmar-accion").hidden = false; $("confirmar-accion").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+// Función fechaLegible(): encapsula una tarea para reutilizarla en esta pantalla.
+function fechaLegible(value) { if (!value)
+    return "Sin registrar"; const fecha = new Date(value); return Number.isNaN(fecha.getTime()) ? "Fecha no válida" : fecha.toLocaleString("es-AR"); }
+// Función cargarTurnos(): encapsula una tarea para reutilizarla en esta pantalla.
+async function cargarTurnos() {
+    const codigo = ++numeroCarga, contenedor = $("lista-turnos"), mensaje = $("mensaje");
+    if (!idProfesional) {
+        mensaje.textContent = "No se encontró el profesional. Iniciá sesión nuevamente.";
+        return;
+    }
+    mensaje.textContent = "Cargando turnos...";
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/turnos/profesional/${encodeURIComponent(idProfesional)}`);
+        const datos = await respuesta.json();
+        if (codigo !== numeroCarga)
+            return;
+        if (!respuesta.ok)
+            throw new Error(datos.mensaje || "No se pudieron cargar los turnos.");
+        if (!Array.isArray(datos))
+            throw new Error("El servidor no devolvió una lista de turnos.");
+        turnosCargados = datos;
+        contenedor.replaceChildren();
+        $("detalle-turno").hidden = true;
+        pintarTurnos();
+    }
+    catch (error) {
+        if (codigo !== numeroCarga)
+            return;
+        console.error(error);
+        mensaje.textContent = "No se pudieron cargar los turnos.";
+        aviso(error.message, "error");
+    }
+}
+// Función crearTarjeta(): encapsula una tarea para reutilizarla en esta pantalla.
+function crearTarjeta(turno) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "turno";
+    const persona = turno.Paciente?.Persona;
+    const nombre = persona ? `${persona.nombre} ${persona.apellido}` : "Paciente sin datos";
+    const titulo = document.createElement("h3");
+    titulo.textContent = nombre;
+    const informacion = document.createElement("p");
+    informacion.textContent = `Turno: ${fechaLegible(turno.fecha_turno)}`;
+    const estado = document.createElement("p");
+    estado.className = "estado";
+    estado.textContent = ({ reservado: "🔵 Reservado", en_espera: "🔵 Reservado", en_consulta: "🩺 En consulta", atendido: "✅ Atendido", no_asistio: "🔴 No asistió" })[turno.estado] || "Estado desconocido";
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "fecha-destacada";
+    etiqueta.textContent = diaTurno(turno) === soloDia(new Date()) ? "Turno de hoy" : (diaTurno(turno) > soloDia(new Date()) ? "Próximo turno" : "Turno anterior");
+    tarjeta.append(etiqueta, titulo, informacion, estado);
+    const botonDatos = document.createElement("button");
+    botonDatos.type = "button";
+    botonDatos.textContent = "Ver datos del paciente";
+    botonDatos.className = "boton-datos";
+    botonDatos.addEventListener("click", () => mostrarDetalle(turno));
+    tarjeta.appendChild(botonDatos);
+    // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+    const botonControl = document.createElement("button");
+    botonControl.type = "button";
+    botonControl.textContent = "🩺 Ver control de enfermería";
+    botonControl.className = "boton-datos";
+    botonControl.addEventListener("click", () => mostrarControlEnfermeria(turno));
+    tarjeta.appendChild(botonControl);
+    const botonHistorial = document.createElement("button");
+    botonHistorial.type = "button";
+    botonHistorial.textContent = "📋 Ver historial médico";
+    botonHistorial.className = "boton-datos";
+    botonHistorial.addEventListener("click", () => mostrarHistorial(turno));
+    tarjeta.appendChild(botonHistorial);
+    // El turno permanece reservado hasta que el profesional inicie la consulta.
+    // Ya no es necesario marcar la llegada: primero debe intervenir enfermería.
+    // Se mantiene compatibilidad con turnos antiguos que quedaron "en_espera".
+    if (["reservado", "en_espera"].includes(turno.estado)) {
+        const botonInicio = agregarBoton(
+            tarjeta,
+            turno.id_turno,
+            "Verificando control de enfermería...",
+            "en_consulta",
+            "boton-consulta"
+        );
+        botonInicio.disabled = true;
+        verificarControlPrevio(turno.id_turno, botonInicio);
+        agregarBoton(tarjeta, turno.id_turno, "No asistió", "no_asistio", "boton-ausente", turno);
+    }
+    // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+    if (turno.estado === "en_consulta") {
+        const botonAtencion = document.createElement("button");
+        botonAtencion.type = "button";
+        botonAtencion.textContent = "📝 Registrar atención médica";
+        botonAtencion.className = "boton-consulta";
+        botonAtencion.addEventListener("click", () => mostrarFormularioAtencion(turno));
+        tarjeta.appendChild(botonAtencion);
+        agregarBoton(tarjeta, turno.id_turno, "Finalizar atención", "atendido", "boton-finalizar");
+    }
+    $("lista-turnos").appendChild(tarjeta);
+}
+// Función agregarBoton(): encapsula una tarea para reutilizarla en esta pantalla.
+function agregarBoton(tarjeta, idTurno, texto, nuevoEstado, clase, turno = null) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = texto;
+    boton.className = clase;
+    // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+    boton.addEventListener("click", async () => {
+        if (nuevoEstado === "no_asistio") {
+            pedirConfirmacion(turno, "no_asistio");
+            return;
+        }
+        boton.disabled = true;
+        await cambiarEstado(idTurno, nuevoEstado);
+        boton.disabled = false;
+    });
+    tarjeta.appendChild(boton);
+    return boton;
+}
+// Consulta el control del turno y habilita el botón solo cuando está completo.
+async function verificarControlPrevio(idTurno, boton) {
+    try {
+        const respuesta = await fetch(`${API}/enfermeria/controles/turno/${idTurno}`);
+        if (!respuesta.ok) throw new Error("No se pudo comprobar enfermería.");
+        const control = await respuesta.json();
+        const campos = ["peso", "altura", "temperatura", "presion_sistolica", "presion_diastolica", "frecuencia_cardiaca"];
+        const completo = control && campos.every(campo =>
+            control[campo] !== null && control[campo] !== undefined && Number.isFinite(Number(control[campo]))
+        );
+        boton.textContent = completo ? "Iniciar consulta" : "Pendiente de enfermería";
+        boton.disabled = !completo;
+        if (!completo) boton.title = "Enfermería debe registrar el control previo completo.";
+    } catch (error) {
+        boton.textContent = "Control sin verificar";
+        boton.disabled = true;
+        boton.title = error.message;
+    }
+}
+// Función cambiarEstado(): encapsula una tarea para reutilizarla en esta pantalla.
+async function cambiarEstado(idTurno, nuevoEstado) {
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/turnos/${idTurno}/estado`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id_profesional: Number(idProfesional), estado: nuevoEstado }) });
+        const resultado = await respuesta.json();
+        if (!respuesta.ok)
+            throw new Error(resultado.mensaje || "No se pudo actualizar el estado.");
+        await cargarTurnos();
+        if (["atendido", "no_asistio"].includes(nuevoEstado))
+            $("filtro-turnos").value = "pendientes";
+        const etiquetas = { en_consulta: "Consulta iniciada correctamente.", atendido: "Atención finalizada correctamente.", no_asistio: "Ausencia registrada correctamente." };
+        aviso("✅ " + (etiquetas[nuevoEstado] || "Estado actualizado correctamente."), "exito");
+    }
+    catch (error) {
+        console.error(error);
+        aviso("No se pudo cambiar el estado: " + error.message, "error");
+    }
+}
+// Función mostrarDetalle(): encapsula una tarea para reutilizarla en esta pantalla.
+function mostrarDetalle(turno) { const persona = turno.Paciente?.Persona; const fecha = new Date(turno.fecha_turno); $("paciente").textContent = persona ? `${persona.nombre} ${persona.apellido}` : "No disponible"; $("dni").textContent = persona?.dni || "No disponible"; $("telefono").textContent = persona?.telefono || "No disponible"; $("fecha").textContent = Number.isNaN(fecha.getTime()) ? "No disponible" : fecha.toLocaleDateString("es-AR"); $("hora").textContent = Number.isNaN(fecha.getTime()) ? "No disponible" : fecha.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }); $("dia").textContent = turno.Horario?.dia || "No disponible"; $("estado-detalle").textContent = turno.estado || "No disponible"; $("inicio-real").textContent = fechaLegible(turno.inicio_atencion); $("fin-real").textContent = fechaLegible(turno.fin_atencion); $("detalle-turno").hidden = false; }
+// Función mostrarFormularioAtencion(): encapsula una tarea para reutilizarla en esta pantalla.
+function mostrarFormularioAtencion(turno) { turnoSeleccionadoAtencion = turno.id_turno; const persona = turno.Paciente?.Persona; $("nombre-paciente-atencion").textContent = persona ? `${persona.nombre} ${persona.apellido}` : "Paciente no disponible"; $("form-atencion").reset(); $("mensaje-atencion").textContent = ""; $("guardar-atencion").disabled = false; $("formulario-atencion").hidden = false; $("formulario-atencion").scrollIntoView({ behavior: "smooth", block: "start" }); }
+// Función ocultarFormularioAtencion(): encapsula una tarea para reutilizarla en esta pantalla.
+function ocultarFormularioAtencion() { $("formulario-atencion").hidden = true; $("form-atencion").reset(); turnoSeleccionadoAtencion = null; }
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("cancelar-atencion").addEventListener("click", ocultarFormularioAtencion);
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("form-atencion").addEventListener("submit", async (evento) => { evento.preventDefault(); const mensaje = $("mensaje-atencion"), boton = $("guardar-atencion"); if (!turnoSeleccionadoAtencion) {
+    mensaje.textContent = "Primero debés seleccionar un turno.";
+    return;
+} const motivo = $("motivo-consulta").value.trim(), diagnostico = $("diagnostico").value.trim(), observacion = $("observaciones").value.trim(), indicaciones = $("indicaciones").value.trim(); if (!motivo || !diagnostico) {
+    mensaje.textContent = "Completá el motivo y el diagnóstico.";
+    return;
+} boton.disabled = true; mensaje.textContent = "Guardando atención..."; try {
+    const respuesta = await fetch(`${API}/atenciones`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id_turno: turnoSeleccionadoAtencion, motivo_consulta: motivo, diagnostico, observacion, indicaciones }) });
+    const resultado = await respuesta.json();
+    if (!respuesta.ok)
+        throw new Error(resultado.mensaje || "No se pudo registrar la atención");
+    mensaje.textContent = "✅ Atención médica guardada correctamente.";
+    $("form-atencion").reset();
+    turnoSeleccionadoAtencion = null;
+}
+catch (error) {
+    console.error(error);
+    mensaje.textContent = "Error: " + error.message;
+}
+finally {
+    if (turnoSeleccionadoAtencion !== null)
+        boton.disabled = false;
+} });
+let consultaHistorialActual = 0;
+// Consulta el control registrado por enfermería para este turno.
+async function mostrarControlEnfermeria(turno) {
+    const seccion = document.getElementById('control-enfermeria');
+    const datos = document.getElementById('control-datos');
+    datos.textContent = 'Consultando el control...';
+    seccion.hidden = false;
+    seccion.scrollIntoView({ behavior: 'smooth' });
+    try {
+        const respuesta = await fetch(`${API}/enfermeria/controles/turno/${turno.id_turno}`);
+        const control = await respuesta.json();
+        if (!respuesta.ok)
+            throw new Error(control.mensaje || 'No se pudo consultar el control.');
+        datos.replaceChildren();
+        if (!control) {
+            datos.textContent = 'Todavía no se registró un control de enfermería para este turno.';
+            return;
+        }
+        // Los controles se muestran en tarjetas para mantener el diseño del historial.
+        const medidas = [
+            ['Peso', control.peso, 'kg'],
+            ['Altura', control.altura == null ? null : Number((control.altura * 100).toFixed(1)), 'cm'],
+            ['Temperatura corporal', control.temperatura, '°C'],
+            ['Presión sistólica', control.presion_sistolica, 'mmHg'],
+            ['Presión diastólica', control.presion_diastolica, 'mmHg'],
+            ['Frecuencia cardíaca', control.frecuencia_cardiaca, 'lpm']
+        ];
+        const cuadrícula = document.createElement('div');
+        cuadrícula.className = 'control-mediciones';
+
+        medidas.forEach(([titulo, valor, unidad]) => {
+            const tarjeta = document.createElement('div');
+            tarjeta.className = 'medicion-enfermeria';
+            const etiqueta = document.createElement('strong');
+            etiqueta.textContent = titulo;
+            const contenido = document.createElement('span');
+            contenido.textContent = valor == null ? 'Sin registrar' : `${valor} ${unidad}`;
+            tarjeta.append(etiqueta, contenido);
+            cuadrícula.appendChild(tarjeta);
+        });
+        datos.appendChild(cuadrícula);
+    }
+    catch (error) {
+        datos.textContent = error.message;
+    }
+}
+document.getElementById('cerrar-control').addEventListener('click', () => { document.getElementById('control-enfermeria').hidden = true; });
+// Función mostrarHistorial(): encapsula una tarea para reutilizarla en esta pantalla.
+async function mostrarHistorial(turno) { const numeroConsulta = ++consultaHistorialActual; const seccion = $("historial-medico"), mensaje = $("mensaje-historial"), contenedor = $("lista-historial"), persona = turno.Paciente?.Persona; $("nombre-paciente-historial").textContent = persona ? `${persona.nombre} ${persona.apellido}` : "Paciente no disponible"; contenedor.replaceChildren(); mensaje.textContent = "Cargando historial médico..."; seccion.hidden = false; seccion.scrollIntoView({ behavior: "smooth", block: "start" }); try {
+    const respuesta = await fetch(`${API}/atenciones/paciente/${encodeURIComponent(turno.id_paciente)}?id_profesional=${encodeURIComponent(idProfesional)}`);
+    const historial = await respuesta.json();
+    if (numeroConsulta !== consultaHistorialActual)
+        return;
+    if (!respuesta.ok)
+        throw new Error(historial.mensaje || "No se pudo obtener el historial");
+    if (!Array.isArray(historial) || !historial.length) {
+        mensaje.textContent = "Este paciente todavía no tiene atenciones registradas con este profesional.";
+        return;
+    }
+    mensaje.textContent = `Se encontraron ${historial.length} atenciones.`;
+    historial.forEach(crearTarjetaHistorial);
+}
+catch (error) {
+    if (numeroConsulta !== consultaHistorialActual)
+        return;
+    console.error(error);
+    mensaje.textContent = "Error: " + error.message;
+} }
+// Función crearTarjetaHistorial(): encapsula una tarea para reutilizarla en esta pantalla.
+function crearTarjetaHistorial(atencion) { const tarjeta = document.createElement("article"); tarjeta.className = "atencion-historial"; const titulo = document.createElement("h3"); titulo.textContent = "Atención del " + fechaLegible(atencion.fecha_atencion); tarjeta.appendChild(titulo); [["Motivo de consulta", atencion.motivo_consulta], ["Diagnóstico", atencion.diagnostico], ["Observaciones", atencion.observacion], ["Indicaciones", atencion.indicaciones]].forEach(([etiqueta, valor]) => { const parrafo = document.createElement("p"), negrita = document.createElement("strong"), contenido = document.createElement("span"); negrita.textContent = etiqueta + ": "; contenido.textContent = valor || "Sin registrar"; parrafo.append(negrita, contenido); tarjeta.appendChild(parrafo); }); $("lista-historial").appendChild(tarjeta); }
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+$("cerrar-historial").addEventListener("click", () => { consultaHistorialActual++; $("historial-medico").hidden = true; $("lista-historial").replaceChildren(); });
+
+// Consulta los horarios del profesional para mostrarlos junto a los turnos de pacientes.
+async function cargarAgendaProfesional() {
+    const lista = document.getElementById("lista-agenda");
+    const estado = document.getElementById("estado-agenda");
+    const boton = document.getElementById("actualizar-agenda");
+    const id = Number(localStorage.getItem("id_profesional"));
+
+    lista.replaceChildren();
+    boton.disabled = true;
+    estado.textContent = "Cargando horarios asignados...";
+
+    try {
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new Error("No se encontró el perfil profesional de la sesión.");
+        }
+
+        const respuesta = await fetch(`http://localhost:3001/horario/profesional/${id}`);
+        const horarios = await respuesta.json();
+        if (!respuesta.ok) {
+            throw new Error(horarios.mensaje || "No se pudieron consultar los horarios.");
+        }
+        if (!Array.isArray(horarios)) {
+            throw new Error("La respuesta de los horarios no tiene el formato esperado.");
+        }
+        if (horarios.length === 0) {
+            estado.textContent = "Todavía no tenés horarios asignados.";
+            return;
+        }
+
+        // Agrupa los horarios por día para mostrarlos de forma compacta.
+        const diasSemana = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+        const agrupados = new Map();
+        for (const horario of horarios) {
+            const dia = String(horario.dia || "Sin día") + (horario.fecha ? ` ${horario.fecha.split('-').reverse().join('/')}` : " (semanal)");
+            if (!agrupados.has(dia)) agrupados.set(dia, []);
+            agrupados.get(dia).push(horario);
+        }
+        const grupos = [...agrupados.entries()].sort((a, b) => {
+            const posicion = dia => {
+                const indice = diasSemana.indexOf(dia.toLocaleLowerCase("es"));
+                return indice < 0 ? 99 : indice;
+            };
+            return posicion(a[0]) - posicion(b[0]);
+        });
+
+        for (const [dia, bloques] of grupos) {
+            const seccion = document.createElement("section");
+            seccion.className = "dia-agenda";
+            const titulo = document.createElement("h3");
+            titulo.textContent = `${dia} · ${bloques.length} horario(s)`;
+            seccion.appendChild(titulo);
+
+            const horas = document.createElement("div");
+            horas.className = "horas-agenda";
+            bloques.sort((a, b) => String(a.hora_inicio).localeCompare(String(b.hora_inicio)));
+            for (const bloque of bloques) {
+                const etiqueta = document.createElement("span");
+                etiqueta.className = "horario-agenda";
+                etiqueta.textContent = `${String(bloque.hora_inicio || "").slice(0, 5)} a ${String(bloque.hora_fin || "").slice(0, 5)}`;
+                horas.appendChild(etiqueta);
+            }
+            seccion.appendChild(horas);
+            lista.appendChild(seccion);
+        }
+        estado.textContent = `${horarios.length} horario(s) asignado(s).`;
+    } catch (error) {
+        estado.textContent = error.message || "Error al cargar la agenda.";
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+document.getElementById("actualizar-agenda").addEventListener("click", cargarAgendaProfesional);
+cargarAgendaProfesional();
+
+cargarTurnos();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumen administrativo</title>
+    <link rel="stylesheet" href="../css/administrador.css">
+    <script src="../js/auth.js"></script>
+</head>
+<body>
+    <main>
+        <h1>🏥 Administración del turnero</h1>
+        <p id="bienvenida">Resumen de las cuentas y de la actividad del sistema.</p>
+
+        <h2>Estado de las cuentas</h2>
+        <section class="stats" id="estadisticas-cuentas" aria-label="Estado de las cuentas"></section>
+
+        <h2>Usuarios según su rol</h2>
+        <p>La suma de estos seis grupos corresponde al total de cuentas registradas.</p>
+        <section class="stats" id="estadisticas-roles" aria-label="Cantidad de usuarios por rol"></section>
+
+        <h2>Actividad del turnero</h2>
+        <section class="stats" id="estadisticas-turnos" aria-label="Turnos y atenciones"></section>
+
+        <p class="mensaje" id="mensaje" role="status" aria-live="polite"></p>
+
+        <section class="card">
+            <h2>¿Qué puedo hacer?</h2>
+            <p id="funciones-rol"></p>
+        </section>
+    </main>
+
+    <script>
+        const API = "http://localhost:3001";
+
+        // Crea una tarjeta con un título claro y el total de registros.
+        function agregarTarjeta(contenedor, titulo, cantidad) {
+            const tarjeta = document.createElement("article");
+            tarjeta.className = "card";
+
+            const nombre = document.createElement("h3");
+            nombre.textContent = titulo;
+
+            const total = document.createElement("strong");
+            total.textContent = Number(cantidad || 0).toLocaleString("es-AR");
+
+            tarjeta.append(nombre, total);
+            contenedor.append(tarjeta);
+        }
+
+        // Aclara las funciones del usuario que abrió el panel.
+        function mostrarPresentacion() {
+            const esRoot = localStorage.getItem("rol") === "Root";
+            document.getElementById("bienvenida").textContent = esRoot
+                ? "Panel Root: estadísticas generales y gestión de cuentas administrativas."
+                : "Panel de administración general: estadísticas del sistema y gestión de usuarios.";
+
+            document.getElementById("funciones-rol").textContent = esRoot
+                ? "Como Root, podés administrar cuentas y asignar roles administrativos, incluido Administrador general. Las agendas las organiza el personal Administrativo; los controles corresponden a Enfermería y las consultas a los profesionales."
+                : "Podés gestionar usuarios y especialidades según tus permisos. Root es el único rol que puede asignar Administrador general. El personal Administrativo programa las agendas médicas.";
+        }
+
+        // Obtiene los contadores que calcula el backend desde PostgreSQL.
+        async function cargarResumen() {
+            const mensaje = document.getElementById("mensaje");
+            try {
+                const respuesta = await fetch(`${API}/admin/resumen`);
+                const datos = await respuesta.json();
+                if (!respuesta.ok) {
+                    throw new Error(datos.mensaje || "No se pudieron consultar las estadísticas.");
+                }
+
+                const cuentas = document.getElementById("estadisticas-cuentas");
+                const roles = document.getElementById("estadisticas-roles");
+                const actividad = document.getElementById("estadisticas-turnos");
+                cuentas.replaceChildren();
+                roles.replaceChildren();
+                actividad.replaceChildren();
+
+                agregarTarjeta(cuentas, "Usuarios totales", datos.usuarios);
+                agregarTarjeta(cuentas, "Cuentas activas", datos.activos);
+                agregarTarjeta(cuentas, "Cuentas deshabilitadas", datos.deshabilitados);
+
+                const porRol = datos.roles || {};
+                agregarTarjeta(roles, "Root", porRol.root);
+                agregarTarjeta(roles, "Administradores generales", porRol.administradoresGenerales);
+                agregarTarjeta(roles, "Administrativos", porRol.administrativos);
+                agregarTarjeta(roles, "Enfermería", porRol.enfermeria);
+                agregarTarjeta(roles, "Profesionales", porRol.profesionales);
+                agregarTarjeta(roles, "Pacientes", porRol.pacientes);
+
+                agregarTarjeta(actividad, "Turnos registrados", datos.turnos);
+                agregarTarjeta(actividad, "Atenciones registradas", datos.atenciones);
+                mensaje.textContent = "";
+            } catch (error) {
+                mensaje.textContent = error.message;
+            }
+        }
+
+        mostrarPresentacion();
+        cargarResumen();
+    </script>
+  <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

@@ -1,0 +1,221 @@
+/* ESTILOS DEL SISTEMA: administrador.css define colores, tamaños y distribución visual. */
+/* Panel de administración: misma paleta oscura que paciente y profesional. */
+:root {
+    color-scheme: dark;
+    --fondo: #0f172a;
+    --superficie: #1e293b;
+    --superficie-alta: #26364e;
+    --borde: #475569;
+    --texto: #f8fafc;
+    --secundario: #cbd5e1;
+    --acento: #60a5fa;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 28px;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #020617, #172554, #1e3a8a);
+    color: var(--texto);
+}
+h1, h2, h3 {
+    color: var(--acento);
+}
+h1 {
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+    margin: 10px 0 22px;
+}
+h2 {
+    margin-top: 0;
+}
+p {
+    line-height: 1.6;
+}
+.card {
+    padding: 24px;
+    margin: 18px 0;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgb(2 6 23 / 20%);
+}
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 18px 0 26px;
+}
+.stats .card {
+    flex: 1 1 155px;
+    min-width: 155px;
+    margin: 0;
+}
+.stats .card h3 {
+    text-transform: capitalize;
+    margin: 0 0 16px;
+}
+.stats .card strong {
+    font-size: 1.8rem;
+}
+/* Tablas adaptadas al espacio del frame. */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--superficie);
+}
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid var(--borde);
+    text-align: left;
+}
+th {
+    background: var(--superficie-alta);
+    color: #bfdbfe;
+}
+tr:hover td {
+    background: rgb(96 165 250 / 9%);
+}
+.card:has(table) {
+    overflow-x: auto;
+}
+input, select, button {
+    font: inherit;
+    border-radius: 9px;
+    padding: 10px 12px;
+}
+input, select {
+    background: #0f172a;
+    border: 1px solid #64748b;
+    color: var(--texto);
+    max-width: 100%;
+}
+input:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+button {
+    background: #3b82f6;
+    border: 0;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+button:hover {
+    background: #2563eb;
+}
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin: 8px;
+}
+.mensaje {
+    min-height: 1em;
+    font-weight: 600;
+    margin: 12px 0;
+    color: #bfdbfe;
+    overflow-wrap: anywhere;
+}
+#lista {
+    padding-left: 24px;
+    line-height: 2;
+}
+@media (max-width: 700px) {
+    body {
+        padding: 16px;
+    }
+    th, td {
+        padding: 8px;
+    }
+    .card {
+        padding: 16px;
+    }
+}
+/* Mensajes visibles en la parte superior de Gestión de usuarios. */
+.aviso-superior {
+    position: sticky;
+    top: 10px;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+    line-height: 1.5;
+    font-weight: 600;
+}
+.aviso-exito {
+    background: #123e34;
+    color: #dcfce7;
+    border-color: #34d399;
+}
+.aviso-error {
+    background: #581c22;
+    color: #fee2e2;
+    border-color: #f87171;
+}
+.aviso-cerrar {
+    background: transparent;
+    border: 1px solid currentColor;
+    padding: 4px 9px;
+}
+.aviso-cerrar:hover {
+    background: rgb(255 255 255 / 12%);
+}
+/* Cuadro de confirmación integrado, sin ventanas nativas del navegador. */
+.fondo-confirmacion {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    background: rgb(2 6 23 / 78%);
+}
+.dialogo-confirmacion {
+    width: min(480px, 100%);
+    padding: 26px;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 16px;
+    box-shadow: 0 22px 65px rgb(0 0 0 / 40%);
+}
+.dialogo-confirmacion h2 {
+    margin: 0 0 12px;
+}
+.dialogo-confirmacion p {
+    margin: 0 0 16px;
+}
+.confirmacion-escritura {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin: 12px 0;
+}
+.confirmacion-escritura input {
+    width: 100%;
+}
+.dialogo-confirmacion .controles {
+    justify-content: flex-end;
+}
+.boton-neutro {
+    background: #475569;
+}
+.boton-neutro:hover {
+    background: #64748b;
+}

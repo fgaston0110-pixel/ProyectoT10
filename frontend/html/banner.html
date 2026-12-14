@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Página del frontend del Sistema de Turnos Médicos. -->
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Banner
+  </title>
+  <link href="../css/estilo.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <header class="header">
+   <div class="logo">
+    <div class="logo-icon">
+     🏥
+    </div>
+    <div>
+     <h1>
+      Sistema de Turnos
+     </h1>
+     <p>
+      Centro de atención
+     </p>
+    </div>
+   </div>
+   <div class="usuario-header">
+    <div class="usuario-icon">
+     👤
+    </div>
+    <div>
+     <strong id="nombreUsuario">
+      Usuario
+     </strong>
+     <span id="rolUsuario">
+      Paciente
+     </span>
+    </div>
+   </div>
+  </header>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Recupera datos temporales de sesión guardados en el navegador.
+const personaGuardada = localStorage.getItem("persona");
+// Recupera datos temporales de sesión guardados en el navegador.
+const rolGuardado = localStorage.getItem("rol");
+if (personaGuardada) {
+    const persona = JSON.parse(personaGuardada);
+    document.getElementById("nombreUsuario").textContent =
+        persona.nombre + " " + persona.apellido;
+}
+if (rolGuardado) {
+    document.getElementById("rolUsuario").textContent =
+        rolGuardado;
+}
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

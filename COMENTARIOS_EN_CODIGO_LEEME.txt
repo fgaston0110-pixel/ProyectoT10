@@ -1,0 +1,16 @@
+COMENTARIOS EXPLICATIVOS DENTRO DEL CODIGO — TURNERO
+
+Esta actualización parte de ProyectoT_admin_sin_alertas.zip.
+Se agregaron comentarios // ESTUDIO: en los archivos de programación.
+No se sustituyen las instrucciones ni se alteran las rutas o modelos.
+
+Archivos principales para el examen:
+ frontend/html/registro.html  -> POST /personas
+ frontend/html/cuenta.html    -> POST /usuarios y POST /profesional
+ frontend/html/inicio_sesion.html -> POST /login, JWT, redireccion por rol
+ frontend/js/auth.js          -> agrega JWT a fetch y controla navegacion visible
+ backend/app.js               -> autenticacion, validacion, roles y permisos
+ backend/modelos/*.js         -> estructura de modelos Sequelize
+
+Los comentarios ayudan a estudiar. Para seguridad REAL, los permisos siempre se comprueban en backend.
+Antes de reemplazar, hacer copia y probar login como los tres roles.

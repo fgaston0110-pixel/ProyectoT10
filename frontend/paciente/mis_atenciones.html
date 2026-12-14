@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Muestra el historial de atenciones del paciente. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Mis atenciones
+  </title>
+  <link href="../css/estilo2.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   .historial-head {
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+    align-items:center;
+    justify-content:space-between
+}
+.historial-head h1 {
+    margin-bottom:0
+}
+.boton-actualizar,.boton-detalle {
+    background:#2563eb;
+    color:white;
+    border:0;
+    border-radius:9px;
+    padding:12px 17px;
+    font-weight:bold;
+    cursor:pointer
+}
+.boton-actualizar:disabled {
+    opacity:.65;
+    cursor:wait
+}
+#estado-pagina {
+    margin:18px 0;
+    color:#cbd5e1;
+    line-height:1.5
+}
+#estado-pagina.error {
+    padding:13px;
+    border-radius:9px;
+    color:#fecaca;
+    background:#450a0a;
+    border:1px solid #f87171
+}
+#lista-atenciones {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));
+    gap:18px;
+    margin-top:22px
+}
+.tarjeta-atencion {
+    padding:20px;
+    border:1px solid #475569;
+    border-radius:13px;
+    background:#1e293b;
+    color:#e2e8f0;
+    box-shadow:0 4px 12px #0003
+}
+.tarjeta-atencion h2 {
+    color:#93c5fd;
+    font-size:20px;
+    margin:0 0 12px
+}
+.tarjeta-atencion p {
+    margin:8px 0;
+    overflow-wrap:anywhere
+}
+.boton-detalle {
+    margin-top:12px
+}
+#detalle-atencion {
+    padding:23px;
+    background:#1e293b;
+    border:1px solid #60a5fa;
+    border-radius:13px;
+    margin-top:25px;
+    color:#e2e8f0
+}
+#detalle-atencion[hidden] {
+    display:none
+}
+#detalle-atencion h2 {
+    color:#93c5fd
+}
+/* Los datos se muestran compactos, sin agrandar los espacios del HTML. */
+#detalle-atencion {
+    display: grid;
+    gap: 12px;
+}
+#detalle-atencion[hidden] {
+    display: none;
+}
+#detalle-atencion h2 {
+    margin: 0 0 8px;
+}
+#detalle-atencion p {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 13px 16px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+#detalle-atencion p strong {
+    color: #93c5fd;
+}
+/* Solo los valores mantienen los saltos de línea escritos por el profesional. */
+#detalle-atencion p span {
+    white-space: pre-line;
+}
+#cerrar-detalle {
+    background:#475569;
+    color:white;
+    border:0;
+    border-radius:9px;
+    padding:11px 17px;
+    cursor:pointer;
+    font-weight:bold
+}
+
+   /* Sección desplegable que reúne las mediciones tomadas antes de la consulta. */
+   .control-desplegable {
+       background: #0f172a;
+       border: 1px solid #334155;
+       border-radius: 11px;
+       overflow: hidden;
+   }
+   .control-desplegable summary {
+       cursor: pointer;
+       color: #93c5fd;
+       font-weight: 700;
+       padding: 15px 18px;
+       list-style-position: inside;
+   }
+   .control-desplegable summary:hover,
+   .control-desplegable summary:focus-visible { background: #1d3150; }
+   .control-datos {
+       display: grid;
+       grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+       gap: 11px;
+       padding: 0 15px 15px;
+   }
+   #detalle-atencion .control-datos p {
+       background: #1e293b;
+       padding: 12px;
+   }
+   #control-datos[hidden], #control-vacio[hidden] { display: none; }
+   .control-vacio { margin: 0; padding: 0 18px 16px; color: #cbd5e1; }
+  </style>
+ </head>
+ <body>
+  <main>
+   <div class="historial-head">
+    <h1>
+     🩺 Mis atenciones
+    </h1>
+    <button class="boton-actualizar" id="actualizar" type="button">
+     ↻ Actualizar
+    </button>
+   </div>
+   <p aria-live="polite" id="estado-pagina" role="status">
+    Consultando tus atenciones...
+   </p>
+   <section aria-label="Historial de consultas" id="lista-atenciones">
+   </section>
+   <section aria-label="Detalle de la atención" hidden="" id="detalle-atencion">
+    <h2>
+     Detalle de la consulta
+    </h2>
+    <p>
+     <strong>
+      Fecha:
+     </strong>
+     <span id="det-fecha">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Motivo:
+     </strong>
+     <span id="det-motivo">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Diagnóstico:
+     </strong>
+     <span id="det-diagnostico">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Observaciones:
+     </strong>
+     <span id="det-observacion">
+     </span>
+    </p>
+    <p>
+     <strong>
+      Indicaciones:
+     </strong>
+     <span id="det-indicaciones">
+     </span>
+    </p>
+
+    <!-- El paciente puede desplegar el control realizado para esta misma consulta. -->
+    <details class="control-desplegable" id="control-enfermeria">
+     <summary>👩‍⚕️ Ver control de enfermería</summary>
+     <div class="control-datos" id="control-datos">
+      <p><strong>Peso</strong><span id="ctrl-peso"></span></p>
+      <p><strong>Altura</strong><span id="ctrl-altura"></span></p>
+      <p><strong>Temperatura corporal</strong><span id="ctrl-temperatura"></span></p>
+      <p><strong>Presión arterial</strong><span id="ctrl-presion"></span></p>
+      <p><strong>Frecuencia cardíaca</strong><span id="ctrl-frecuencia"></span></p>
+     </div>
+     <p id="control-vacio" class="control-vacio" hidden>Esta consulta no tiene un control de enfermería registrado.</p>
+    </details>
+    <button id="cerrar-detalle" type="button">
+     Cerrar detalle
+    </button>
+   </section>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = 'http://localhost:3001';
+const listado = document.getElementById('lista-atenciones');
+const estado = document.getElementById('estado-pagina');
+const detalle = document.getElementById('detalle-atencion');
+const botonActualizar = document.getElementById('actualizar');
+const fechaLegible = valor => {
+    const d = new Date(valor);
+    return Number.isNaN(d.getTime()) ? 'Fecha no disponible' : d.toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' });
+};
+const texto = (valor) => (typeof valor === 'string' && valor.trim()) ? valor : 'Sin registrar';
+// Función profesional(): encapsula una tarea para reutilizarla en esta pantalla.
+function profesional(a) {
+    const persona = a.Profesional?.Persona;
+    return persona ? `${persona.nombre || ''} ${persona.apellido || ''}`.trim() || 'No disponible' : 'No disponible';
+}
+// Función especialidad(): encapsula una tarea para reutilizarla en esta pantalla.
+function especialidad(a) { return a.Profesional?.Especialidad?.nombre || 'No disponible'; }
+// Mostramos las mediciones con sus unidades, sin confundirlas con el diagnóstico.
+function mostrarControlEnfermeria(control) {
+    const desplegable = document.getElementById('control-enfermeria');
+    const datos = document.getElementById('control-datos');
+    const aviso = document.getElementById('control-vacio');
+    desplegable.open = false; // Cada atención comienza con el detalle plegado.
+    const existe = control !== null && typeof control === 'object';
+    datos.hidden = !existe;
+    aviso.hidden = existe;
+    if (!existe) return;
+
+    // El modelo almacena la altura en metros; aquí se muestra en centímetros.
+    const numero = (valor, unidad, multiplicador = 1) => {
+        if (valor === null || valor === undefined || valor === '') return 'Sin registrar';
+        const n = Number(valor) * multiplicador;
+        return Number.isFinite(n)
+            ? `${Number(n.toFixed(1)).toLocaleString('es-AR')} ${unidad}`
+            : 'Sin registrar';
+    };
+    const sistolica = Number(control.presion_sistolica);
+    const diastolica = Number(control.presion_diastolica);
+    const presionCompleta = control.presion_sistolica != null &&
+        control.presion_diastolica != null &&
+        Number.isFinite(sistolica) && Number.isFinite(diastolica);
+
+    const valores = {
+        'ctrl-peso': numero(control.peso, 'kg'),
+        'ctrl-altura': numero(control.altura, 'cm', 100),
+        'ctrl-temperatura': numero(control.temperatura, '°C'),
+        'ctrl-presion': presionCompleta
+            ? `${sistolica}/${diastolica} mmHg`
+            : 'Sin registrar',
+        'ctrl-frecuencia': numero(control.frecuencia_cardiaca, 'lpm')
+    };
+    for (const [id, valor] of Object.entries(valores)) {
+        document.getElementById(id).textContent = valor;
+    }
+}
+// Función verDetalle(): encapsula una tarea para reutilizarla en esta pantalla.
+function verDetalle(a) {
+    const campos = {
+        'det-fecha': fechaLegible(a.fecha_atencion),
+        'det-motivo': texto(a.motivo_consulta),
+        'det-diagnostico': texto(a.diagnostico), 'det-observacion': texto(a.observacion),
+        'det-indicaciones': texto(a.indicaciones)
+    };
+    for (const [id, valor] of Object.entries(campos))
+        document.getElementById(id).textContent = valor;
+    mostrarControlEnfermeria(a.control_enfermeria);
+    detalle.hidden = false;
+    detalle.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+// Función mostrarTarjeta(): encapsula una tarea para reutilizarla en esta pantalla.
+function mostrarTarjeta(a) {
+    const tarjeta = document.createElement('article');
+    tarjeta.className = 'tarjeta-atencion';
+    const titulo = document.createElement('h2');
+    titulo.textContent = fechaLegible(a.fecha_atencion);
+    const medico = document.createElement('p');
+    medico.textContent = `Profesional: ${profesional(a)}`;
+    const espec = document.createElement('p');
+    espec.textContent = `Especialidad: ${especialidad(a)}`;
+    const boton = document.createElement('button');
+    boton.className = 'boton-detalle';
+    boton.type = 'button';
+    boton.textContent = '📄 Ver detalles';
+    // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+    boton.addEventListener('click', () => verDetalle(a));
+    tarjeta.append(titulo, medico, espec, boton);
+    listado.appendChild(tarjeta);
+}
+// Función cargarAtenciones(): encapsula una tarea para reutilizarla en esta pantalla.
+async function cargarAtenciones() {
+    detalle.hidden = true;
+    listado.replaceChildren();
+    estado.className = '';
+    estado.textContent = 'Consultando tus atenciones...';
+    // Recupera datos temporales de sesión guardados en el navegador.
+    const token = sessionStorage.getItem('token_turnero');
+    if (!token) {
+        estado.className = 'error';
+        estado.textContent = 'Tu sesión no está activa. Cerrá sesión e ingresá nuevamente.';
+        return;
+    }
+    botonActualizar.disabled = true;
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/mis-atenciones`, { headers: { Authorization: `Bearer ${token}` } });
+        const tipo = respuesta.headers.get('content-type') || '';
+        if (!tipo.includes('application/json'))
+            throw new Error('El servidor no devolvió JSON. Revisá que agregaste la ruta /mis-atenciones.');
+        const datos = await respuesta.json();
+        if (!respuesta.ok)
+            throw new Error(datos.mensaje || 'No se pudo cargar tu historial.');
+        if (!Array.isArray(datos))
+            throw new Error('El servidor devolvió un formato inesperado.');
+        if (datos.length === 0) {
+            estado.textContent = 'Todavía no tenés consultas médicas registradas.';
+            return;
+        }
+        estado.textContent = `Tenés ${datos.length} consulta${datos.length === 1 ? '' : 's'} registrada${datos.length === 1 ? '' : 's'}.`;
+        datos.forEach(mostrarTarjeta);
+    }
+    catch (error) {
+        console.error(error);
+        estado.className = 'error';
+        estado.textContent = error.message || 'No se pudo consultar el historial.';
+    }
+    finally {
+        botonActualizar.disabled = false;
+    }
+}
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+botonActualizar.addEventListener('click', cargarAtenciones);
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById('cerrar-detalle').addEventListener('click', () => { detalle.hidden = true; });
+cargarAtenciones();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

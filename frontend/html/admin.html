@@ -1,0 +1,21 @@
+<!-- OBJETIVO DE ESTA PÁGINA: Contenedor principal de la interfaz del administrador. -->
+<!DOCTYPE html>
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <title>
+   Panel del administrador
+  </title>
+  <script src="../js/auth.js">
+  </script>
+ </head>
+ <!-- MARCO: carga otra sección del sistema sin abandonar el panel. -->
+ <frameset border="0" frameborder="0" rows="115px,*">
+  <frame noresize="" scrolling="no" src="banner.html"/>
+  <!-- MARCO: carga otra sección del sistema sin abandonar el panel. -->
+  <frameset cols="260px,*">
+   <frame noresize="" scrolling="no" src="menu_administrador.html"/>
+   <frame name="contenido" src="../admin/panel_administrador.html"/>
+  </frameset>
+ </frameset>
+</html>

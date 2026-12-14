@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Controles de enfermería
+  </title>
+  <link href="../css/administrador.css" rel="stylesheet"/>
+  <script src="../js/auth.js">
+  </script>
+  <style>
+   .cuadricula {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:16px
+}
+label {
+    display:flex;
+    flex-direction:column;
+    gap:7px
+}
+select,input {
+    padding:11px;
+    background:#0f172a;
+    color:white;
+    border:1px solid #64748b;
+    border-radius:8px
+}
+button {
+    background:#2563eb;
+    border:0;
+    border-radius:8px;
+    color:white;
+    padding:12px 16px;
+    cursor:pointer
+}
+#mensaje:empty {
+    display:none
+}
+  </style>
+ </head>
+ <body>
+  <h1>
+   🩺 Controles de enfermería
+  </h1>
+  <p>
+   Registrá las mediciones del paciente antes de su consulta. Los datos quedan vinculados al turno y al usuario que realizó el control.
+  </p>
+  <p aria-live="polite" id="mensaje" role="status">
+  </p>
+  <section class="card">
+   <h2>
+    Seleccionar turno
+   </h2>
+   <label>
+    Paciente y horario
+    <select id="turno">
+     <option value="">
+      Cargando turnos...
+     </option>
+    </select>
+   </label>
+  </section>
+  <section class="card">
+   <h2>
+    Registrar control
+   </h2>
+   <form class="cuadricula" id="form">
+    <label>
+     Peso (kg)
+     <input max="400" min="1" name="peso" step="0.1" type="number" required/>
+    </label>
+    <label>
+     Altura (cm)
+     <input max="260" min="30" name="altura" step="0.1" type="number" required/>
+    </label>
+    <label>
+     Temperatura (°C)
+     <input max="45" min="25" name="temperatura" step="0.1" type="number" required/>
+    </label>
+    <label>
+     Presión sistólica (mmHg)
+     <input max="300" min="0" name="presion_sistolica" type="number" required/>
+    </label>
+    <label>
+     Presión diastólica (mmHg)
+     <input max="250" min="0" name="presion_diastolica" type="number" required/>
+    </label>
+    <label>
+     Frecuencia cardíaca (lpm)
+     <input max="250" min="0" name="frecuencia_cardiaca" type="number" required/>
+    </label>
+    <button id="guardar" type="submit">
+     Guardar control
+    </button>
+   </form>
+  </section>
+  <script>
+   const API = 'http://localhost:3001';
+const $ = id => document.getElementById(id);
+function mensaje(t, error = false) { $('mensaje').textContent = t; $('mensaje').style.color = error ? '#fecaca' : '#bbf7d0'; }
+async function peticion(ruta, opciones) { const r = await fetch(API + ruta, opciones); const dato = await r.json(); if (!r.ok)
+    throw Error(dato.mensaje || 'Error'); return dato; }
+async function cargar() { try {
+    const turnos = await peticion('/enfermeria/turnos');
+    $('turno').replaceChildren(new Option('Seleccioná un turno', ''));
+    // Mostrar únicamente los turnos que todavía están reservados.
+    const reservados = turnos.filter(t => t.estado === 'reservado');
+    for (const t of reservados) {
+        const p = t.Paciente?.Persona || {};
+        $('turno').append(new Option(`${p.nombre || ''} ${p.apellido || ''} · ${new Date(t.fecha_turno).toLocaleString('es-AR')} · ${t.estado}`, t.id_turno));
+    }
+    if (reservados.length === 0) {
+        $('turno').replaceChildren(new Option('No hay turnos reservados pendientes', ''));
+        $('guardar').disabled = true;
+    } else {
+        $('guardar').disabled = false;
+    }
+}
+catch (e) {
+    mensaje(e.message, true);
+} }
+$('turno').addEventListener('change', async () => { const id = $('turno').value; $('form').reset(); if (!id)
+    return; try {
+    const c = await peticion(`/enfermeria/controles/turno/${id}`);
+    if (c) {
+        for (const campo of $('form').elements) {
+            if (campo.name)
+                campo.value = campo.name === 'altura' && c.altura != null ? Number((c.altura * 100).toFixed(1)) : (c[campo.name] ?? '');
+        }
+    }
+}
+catch (e) {
+    mensaje(e.message, true);
+} });
+$('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = Number($('turno').value);
+    if (!id)
+        return mensaje('Elegí primero un turno.', true);
+    const datos = { id_turno: id, ...Object.fromEntries(new FormData(e.currentTarget)) };
+    // La pantalla trabaja en centímetros; el modelo sigue guardando la altura en metros.
+    if (datos.altura !== '')
+        datos.altura = Number(datos.altura) / 100;
+    $('guardar').disabled = true;
+    try {
+        const respuesta = await peticion('/enfermeria/controles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+        mensaje(respuesta.mensaje);
+    }
+    catch (e) {
+        mensaje(e.message, true);
+    }
+    finally {
+        $('guardar').disabled = false;
+    }
+});
+cargar();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

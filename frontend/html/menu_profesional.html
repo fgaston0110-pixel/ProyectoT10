@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Menú de navegación visible para profesionales. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Menú Profesional
+  </title>
+  <link href="../css/paciente.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <nav aria-label="Menú profesional" class="menu">
+   <button class="menu-item" onclick="window.parent.frames['contenido'].location.href='../profesional/principal2.html'">
+    🏠 Inicio
+   </button>
+   <button class="menu-item" onclick="window.parent.frames['contenido'].location.href='../profesional/asistencia.html'">
+    📋 Agenda y turnos
+   </button>
+   <div class="separador">
+   </div>
+   <button class="btn-volver" onclick="cerrarSesionTurnero()">
+    🚪 Cerrar sesión
+   </button>
+  </nav>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

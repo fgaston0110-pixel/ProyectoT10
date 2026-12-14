@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Página del frontend del Sistema de Turnos Médicos. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Inicio Profesional
+  </title>
+  <link href="../css/paciente.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <main class="principal">
+   <section class="bienvenida">
+    <h2 id="tituloBienvenida">
+     ¡Bienvenido!
+    </h2>
+    <p>
+     Desde aquí podés consultar tus horarios asignados y gestionar los turnos de tus pacientes en una sola pantalla.
+    </p>
+   </section>
+   <h2 class="tituloAcciones">
+    ¿Qué querés hacer hoy?
+   </h2>
+   <section class="tarjetas">
+    <article class="tarjeta">
+     <div class="icono">
+      📋
+     </div>
+     <h3>
+      Agenda y turnos de pacientes
+     </h3>
+     <p>
+      Consultá tu agenda, revisá las reservas y registrá las atenciones.
+     </p>
+     <button onclick="abrirSeccion('asistencia.html')" type="button">
+      Abrir agenda y turnos
+     </button>
+    </article>
+   </section>
+   <section class="recordatorio">
+    <div class="reloj">
+     🩺
+    </div>
+    <div>
+     <strong>
+      Atención de turnos
+     </strong>
+     <p>
+      Seleccioná un turno para consultar la información del paciente.
+     </p>
+    </div>
+   </section>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Recupera datos temporales de sesión guardados en el navegador.
+const personaGuardada = localStorage.getItem("persona");
+if (personaGuardada) {
+    const persona = JSON.parse(personaGuardada);
+    document.getElementById("tituloBienvenida").textContent =
+        `¡Bienvenido, ${persona.nombre}!`;
+}
+// Función abrirSeccion(): encapsula una tarea para reutilizarla en esta pantalla.
+function abrirSeccion(pagina) {
+    window.location.href = pagina;
+}
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

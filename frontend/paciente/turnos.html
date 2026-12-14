@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Presenta horarios libres y ocupados para que un paciente reserve. -->
+<html lang="es">
+ <head>
+  <script src="../js/auth.js">
+  </script>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Turnos disponibles
+  </title>
+  <link href="../css/estilo2.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   .cabecera-turnos {
+    color:#e2e8f0;
+}
+.cabecera-turnos strong {
+    color:#93c5fd;
+}
+.introduccion {
+    color:#cbd5e1;
+    line-height:1.6;
+    margin:15px 0 24px;
+}
+.dia-atencion {
+    border:1px solid #334155;
+    background:#1e293b;
+    border-radius:14px;
+    padding:18px;
+    margin:20px 0;
+}
+.dia-atencion h2 {
+    color:#93c5fd;
+    margin:0 0 6px;
+    font-size:22px;
+}
+.dia-atencion .resumen-dia {
+    color:#cbd5e1;
+    margin:0 0 14px;
+}
+.horarios-dia {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+    gap:14px;
+}
+.horarios-dia .turno {
+    flex:1 1 180px;
+    max-width:260px;
+    min-width:0;
+    padding:16px;
+    border:1px solid #475569;
+    border-radius:12px;
+    background:#0f172a;
+    box-shadow:0 3px 10px rgba(0,0,0,.2);
+    box-sizing:border-box;
+}
+.horarios-dia .turno h3 {
+    font-size:21px;
+    color:#f8fafc;
+    margin:0 0 8px;
+}
+.horarios-dia .turno p {
+    margin:7px 0;
+    overflow-wrap:anywhere;
+}
+.estado-turno {
+    font-size:15px;
+    font-weight:normal;
+}
+.estado-libre {
+    color:#86efac !important;
+}
+.estado-ocupado {
+    color:#fca5a5 !important;
+}
+.btn-turno {
+    width:100%;
+    min-height:42px;
+}
+.btn-turno:disabled {
+    opacity:.55;
+    cursor:not-allowed;
+    transform:none;
+}
+.aviso {
+    padding:13px 16px;
+    border-radius:10px;
+    margin:12px 0;
+    border:1px solid #334155;
+    background:#1e293b;
+    color:#e2e8f0;
+}
+.aviso.ok {
+    border-color:#16a34a;
+    color:#bbf7d0;
+}
+.aviso.error {
+    border-color:#dc2626;
+    color:#fecaca;
+}
+.aviso[hidden], .confirmacion[hidden] {
+    display:none;
+}
+.confirmacion {
+    border:1px solid #60a5fa;
+    border-radius:12px;
+    padding:18px;
+    margin-top:18px;
+    background:#1e293b;
+    color:#e2e8f0;
+}
+.confirmacion h2 {
+    color:#93c5fd;
+}
+.confirmacion .acciones {
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:14px;
+}
+.confirmacion button {
+    border:0;
+    border-radius:8px;
+    padding:12px 18px;
+    cursor:pointer;
+    font-weight:700;
+}
+#confirmar-reserva {
+    background:#2563eb;
+    color:#fff;
+}
+#cancelar-reserva {
+    background:#475569;
+    color:#fff;
+}
+.confirmacion button:disabled {
+    opacity:.5;
+    cursor:wait;
+}
+.enlace-volver {
+    display:inline-block;
+    margin-top:22px;
+    color:#93c5fd;
+}
+@media (max-width:550px) {
+    .horarios-dia .turno {
+        flex-basis:100%;
+        max-width:none;
+    }
+}
+  </style>
+ </head>
+ <body>
+  <main>
+   <h1>
+    Turnos disponibles
+   </h1>
+   <p class="cabecera-turnos">
+    Profesional:
+    <strong id="nombre-medico">
+     Cargando...
+    </strong>
+   </p>
+   <p class="introduccion">
+    Estas son las fechas habilitadas por el personal administrativo, con los horarios disponibles. No necesitás elegir una fecha: seleccioná un turno.
+   </p>
+   <p aria-live="polite" id="mensaje-turnos" role="status">
+    Cargando agenda...
+   </p>
+   <div aria-label="Próximos días de atención" id="lista-dias">
+   </div>
+   <div aria-live="polite" class="aviso" hidden="" id="aviso-reserva" role="status">
+   </div>
+   <section aria-label="Confirmar reserva" class="confirmacion" hidden="" id="confirmacion-reserva">
+    <h2>
+     Confirmar turno
+    </h2>
+    <p id="resumen-reserva">
+    </p>
+    <div class="acciones">
+     <button id="confirmar-reserva" type="button">
+      Confirmar reserva
+     </button>
+     <button id="cancelar-reserva" type="button">
+      Cancelar
+     </button>
+    </div>
+   </section>
+   <a class="enlace-volver" href="sacar_turno.html">
+    ← Cambiar de médico
+   </a>
+  </main>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   "use strict";
+// Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = "http://localhost:3001";
+// Mostramos las fechas habilitadas por el administrativo, empezando mañana.
+const DIAS_A_MOSTRAR = 7;
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const idProfesional = Number(localStorage.getItem("id_profesional"));
+// Recupera datos temporales de sesión guardados en el navegador.
+const nombreMedico = localStorage.getItem("medicoSeleccionado") || "Profesional seleccionado";
+const listaDias = document.getElementById("lista-dias");
+const mensajeTurnos = document.getElementById("mensaje-turnos");
+const botonConfirmar = document.getElementById("confirmar-reserva");
+let reservaPendiente = null;
+let agendaCargando = false;
+document.getElementById("nombre-medico").textContent = nombreMedico;
+// Función fechaLocal(): encapsula una tarea para reutilizarla en esta pantalla.
+function fechaLocal(fecha) {
+    return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+}
+// Función horaCorta(): encapsula una tarea para reutilizarla en esta pantalla.
+function horaCorta(hora) { return String(hora || "").slice(0, 5); }
+// Función aMinutos(): encapsula una tarea para reutilizarla en esta pantalla.
+function aMinutos(hora) { const [h, m] = horaCorta(hora).split(":").map(Number); return h * 60 + m; }
+// Función normalizar(): encapsula una tarea para reutilizarla en esta pantalla.
+function normalizar(texto) { return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase(); }
+// Función fechaLegible(): encapsula una tarea para reutilizarla en esta pantalla.
+function fechaLegible(fecha) {
+    return fecha.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+// Función mostrarAviso(): encapsula una tarea para reutilizarla en esta pantalla.
+function mostrarAviso(texto, tipo = "ok") {
+    const aviso = document.getElementById("aviso-reserva");
+    aviso.textContent = texto;
+    aviso.className = `aviso ${tipo}`;
+    aviso.hidden = false;
+}
+// Función ocultarAviso(): encapsula una tarea para reutilizarla en esta pantalla.
+function ocultarAviso() { document.getElementById("aviso-reserva").hidden = true; }
+// Función cerrarConfirmacion(): encapsula una tarea para reutilizarla en esta pantalla.
+function cerrarConfirmacion() { reservaPendiente = null; document.getElementById("confirmacion-reserva").hidden = true; }
+// Función obtenerJSON(): encapsula una tarea para reutilizarla en esta pantalla.
+async function obtenerJSON(ruta) {
+    let respuesta;
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        respuesta = await fetch(`${API}${ruta}`, { headers: { Accept: "application/json" } });
+    }
+    catch {
+        throw new Error("No se pudo conectar con el backend. Verificá que Node.js esté iniciado en el puerto 3001.");
+    }
+    if (!(respuesta.headers.get("content-type") || "").includes("application/json")) {
+        throw new Error(`La ruta ${ruta} no devolvió JSON (HTTP ${respuesta.status}).`);
+    }
+    const datos = await respuesta.json();
+    if (!respuesta.ok)
+        throw new Error(datos.mensaje || `Error HTTP ${respuesta.status}`);
+    return datos;
+}
+// Función reservaOcupaHorario(): encapsula una tarea para reutilizarla en esta pantalla.
+function reservaOcupaHorario(reserva, horario, fecha, mapaHorarios) {
+    if (!reserva.fecha_turno || ["cancelado", "cancelada"].includes(normalizar(reserva.estado)))
+        return false;
+    const inicioReservado = new Date(reserva.fecha_turno);
+    if (Number.isNaN(inicioReservado.getTime()) || fechaLocal(inicioReservado) !== fecha)
+        return false;
+    const horarioReservado = mapaHorarios.get(Number(reserva.id_horario));
+    if (!horarioReservado || Number(horarioReservado.id_profesional) !== idProfesional)
+        return false;
+    // Revisa solapamientos por si quedaron horarios antiguos de distinta duración.
+    const inicioA = aMinutos(horario.hora_inicio);
+    const finA = aMinutos(horario.hora_fin);
+    const inicioB = inicioReservado.getHours() * 60 + inicioReservado.getMinutes();
+    const duracionB = aMinutos(horarioReservado.hora_fin) - aMinutos(horarioReservado.hora_inicio);
+    return inicioA < inicioB + duracionB && finA > inicioB;
+}
+// Función prepararReserva(): encapsula una tarea para reutilizarla en esta pantalla.
+function prepararReserva(horario, fecha) {
+    ocultarAviso();
+    const idPaciente = Number(localStorage.getItem("id_paciente"));
+    if (!Number.isInteger(idPaciente) || idPaciente <= 0) {
+        mostrarAviso("No se encontró tu paciente. Volvé a iniciar sesión.", "error");
+        return;
+    }
+    reservaPendiente = { horario, fecha, idPaciente };
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+    const fechaTexto = fechaLegible(new Date(anio, mes - 1, dia, 12));
+    document.getElementById("resumen-reserva").textContent =
+        `${nombreMedico} — ${DIAS[new Date(anio, mes - 1, dia, 12).getDay()]} ${fechaTexto} — ${horaCorta(horario.hora_inicio)} a ${horaCorta(horario.hora_fin)}.`;
+    document.getElementById("confirmacion-reserva").hidden = false;
+    document.getElementById("confirmacion-reserva").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+// Función cargarAgenda(): encapsula una tarea para reutilizarla en esta pantalla.
+async function cargarAgenda() {
+    if (agendaCargando)
+        return;
+    agendaCargando = true;
+    cerrarConfirmacion();
+    ocultarAviso();
+    listaDias.replaceChildren();
+    if (!Number.isInteger(idProfesional) || idProfesional <= 0) {
+        mensajeTurnos.textContent = "No se encontró el profesional. Volvé a seleccionarlo.";
+        agendaCargando = false;
+        return;
+    }
+    mensajeTurnos.textContent = "Buscando las fechas de atención habilitadas...";
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        const [todosHorarios, todosTurnos] = await Promise.all([
+            obtenerJSON("/horario"), obtenerJSON("/turnos")
+        ]);
+        if (!Array.isArray(todosHorarios) || !Array.isArray(todosTurnos)) {
+            throw new Error("El servidor devolvió un formato inesperado.");
+        }
+        const horarios = todosHorarios.filter(h => Number(h.id_profesional) === idProfesional && h.disponible !== false);
+        const mapaHorarios = new Map(todosHorarios.map(h => [Number(h.id_horario), h]));
+        const hoy = new Date();
+        hoy.setHours(12, 0, 0, 0);
+        let diasCargados = 0;
+        let totalLibres = 0;
+        // Incluye las fechas puntuales del administrativo aunque estén a más de una semana.
+        // Mantiene los próximos siete días para los horarios semanales antiguos.
+        const fechas = new Set();
+        for (let desplazamiento = 1; desplazamiento <= DIAS_A_MOSTRAR; desplazamiento++) {
+            const siguiente = new Date(hoy);
+            siguiente.setDate(hoy.getDate() + desplazamiento);
+            fechas.add(fechaLocal(siguiente));
+        }
+        for (const horario of horarios) {
+            if (horario.fecha && horario.fecha > fechaLocal(hoy)) {
+                fechas.add(horario.fecha);
+            }
+        }
+        for (const fecha of [...fechas].sort()) {
+            const [anio, mes, diaNumero] = fecha.split('-').map(Number);
+            const fechaObj = new Date(anio, mes - 1, diaNumero, 12);
+            const dia = DIAS[fechaObj.getDay()];
+            const turnosDia = horarios.filter(h =>
+                normalizar(h.dia) === normalizar(dia) && (!h.fecha || h.fecha === fecha)
+            )
+                .sort((a, b) => String(a.hora_inicio).localeCompare(String(b.hora_inicio)));
+            if (!turnosDia.length)
+                continue;
+            diasCargados++;
+            const seccion = document.createElement("section");
+            seccion.className = "dia-atencion";
+            const titulo = document.createElement("h2");
+            titulo.textContent = `${dia} ${fechaLegible(fechaObj)}`;
+            const descripcion = document.createElement("p");
+            descripcion.className = "resumen-dia";
+            const contenedor = document.createElement("div");
+            contenedor.className = "horarios-dia";
+            let libresDia = 0;
+            for (const horario of turnosDia) {
+                const ocupado = todosTurnos.some(t => reservaOcupaHorario(t, horario, fecha, mapaHorarios));
+                if (!ocupado) {
+                    libresDia++;
+                    totalLibres++;
+                }
+                const tarjeta = document.createElement("article");
+                tarjeta.className = "turno";
+                const hora = document.createElement("h3");
+                hora.textContent = horaCorta(horario.hora_inicio);
+                const rango = document.createElement("p");
+                rango.textContent = `${horaCorta(horario.hora_inicio)} a ${horaCorta(horario.hora_fin)}`;
+                const estado = document.createElement("p");
+                estado.className = `estado-turno estado-${ocupado ? "ocupado" : "libre"}`;
+                estado.textContent = ocupado ? "🔴 Ocupado" : "🟢 Disponible";
+                const boton = document.createElement("button");
+                boton.type = "button";
+                boton.className = "btn-turno";
+                boton.textContent = ocupado ? "No disponible" : "Reservar";
+                boton.disabled = ocupado;
+                // Escucha una acción del usuario y ejecuta la lógica correspondiente.
+                if (!ocupado)
+                    boton.addEventListener("click", () => prepararReserva(horario, fecha));
+                tarjeta.append(hora, rango, estado, boton);
+                contenedor.appendChild(tarjeta);
+            }
+            descripcion.textContent = libresDia
+                ? `${libresDia} turno${libresDia === 1 ? "" : "s"} disponible${libresDia === 1 ? "" : "s"}`
+                : "Todos los turnos de este día están ocupados";
+            seccion.append(titulo, descripcion, contenedor);
+            listaDias.appendChild(seccion);
+        }
+        mensajeTurnos.textContent = !diasCargados
+            ? "El profesional no tiene fechas de atención habilitadas."
+            : totalLibres
+                ? `Hay ${totalLibres} turno${totalLibres === 1 ? "" : "s"} disponible${totalLibres === 1 ? "" : "s"} en las fechas habilitadas.`
+                : "No quedan turnos disponibles en las fechas habilitadas.";
+    }
+    catch (error) {
+        console.error(error);
+        mensajeTurnos.textContent = error.message || "No se pudo cargar la agenda.";
+    }
+    finally {
+        agendaCargando = false;
+    }
+}
+// Función confirmarReserva(): encapsula una tarea para reutilizarla en esta pantalla.
+async function confirmarReserva() {
+    if (!reservaPendiente || botonConfirmar.disabled)
+        return;
+    const { horario, fecha, idPaciente } = reservaPendiente;
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+    const [hora, minuto] = horaCorta(horario.hora_inicio).split(":").map(Number);
+    const fechaTurno = new Date(anio, mes - 1, dia, hora, minuto);
+    if (fechaTurno <= new Date()) {
+        cerrarConfirmacion();
+        await cargarAgenda();
+        mostrarAviso("Ese horario ya pasó. Elegí otro.", "error");
+        return;
+    }
+    botonConfirmar.disabled = true;
+    botonConfirmar.textContent = "Reservando...";
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        const respuesta = await fetch(`${API}/turnos`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ id_paciente: idPaciente, id_horario: horario.id_horario, fecha_turno: fechaTurno.toISOString() })
+        });
+        if (!(respuesta.headers.get("content-type") || "").includes("application/json")) {
+            throw new Error(`El servidor no devolvió JSON al reservar (HTTP ${respuesta.status}).`);
+        }
+        const datos = await respuesta.json();
+        if (!respuesta.ok)
+            throw new Error(datos.mensaje || "No se pudo reservar el turno.");
+        cerrarConfirmacion();
+        await cargarAgenda();
+        mostrarAviso("✅ Turno reservado correctamente. Podés consultarlo en Mis turnos.");
+    }
+    catch (error) {
+        console.error(error);
+        cerrarConfirmacion();
+        await cargarAgenda();
+        mostrarAviso(error.message || "No se pudo realizar la reserva.", "error");
+    }
+    finally {
+        botonConfirmar.disabled = false;
+        botonConfirmar.textContent = "Confirmar reserva";
+    }
+}
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById("confirmar-reserva").addEventListener("click", confirmarReserva);
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById("cancelar-reserva").addEventListener("click", cerrarConfirmacion);
+cargarAgenda();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

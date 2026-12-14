@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reporte mensual de atenciones</title>
+    <link rel="stylesheet" href="frontend/css/administrador.css">
+    <link rel="stylesheet" href="frontend/css/reporte_mensual.css">
+
+</head>
+<body>
+    <main class="contenedor-reporte">
+        <header class="cabecera-pantalla no-imprimir">
+            <span class="etiqueta">Administración general · Informes</span>
+            <h1>📊 Reporte mensual de atenciones — Vista previa</h1>
+            <p><strong>DEMOSTRACIÓN CON DATOS FICTICIOS.</strong> Así se verá el informe una vez conectado a PostgreSQL.</p>
+        </header>
+
+        <section class="card panel-filtros no-imprimir" aria-label="Opciones del reporte">
+            <label for="periodo">Mes a consultar</label>
+            <input id="periodo" type="month" required>
+            <button type="button" id="consultar">Consultar</button>
+            <button type="button" id="imprimir" disabled>🖨️ Imprimir / Guardar PDF</button>
+        </section>
+
+        <div id="mensaje" class="aviso-reporte no-imprimir" role="status" aria-live="polite" hidden></div>
+
+        <!-- Todo el contenido del informe se imprime sin el menú del sistema. -->
+        <article id="reporte" class="hoja-reporte" hidden aria-label="Informe mensual">
+            <header class="encabezado-informe">
+                <div>
+                    <p class="marca">CENTRO DE ATENCIÓN · SISTEMA DE TURNOS</p>
+                    <h2>Reporte mensual de atenciones</h2>
+                    <p class="subtitulo" id="titulo-mes"></p>
+                </div>
+                <span class="sello">EJEMPLO</span>
+            </header>
+
+            <p class="fecha-generacion">Generado el <time id="fecha-generacion"></time></p>
+
+            <h3>Resumen del período</h3>
+            <section class="tarjetas-metricas" aria-label="Indicadores principales">
+                <div class="metrica"><span>Turnos programados</span><strong id="total-turnos">0</strong></div>
+                <div class="metrica"><span>Atenciones registradas</span><strong id="total-atenciones">0</strong></div>
+                <div class="metrica"><span>Pacientes atendidos (únicos)</span><strong id="pacientes-unicos">0</strong></div>
+                <div class="metrica"><span>Ausencias</span><strong id="ausencias">0</strong></div>
+            </section>
+
+            <div class="grilla-tablas">
+                <section>
+                    <h3>Estado de los turnos del mes</h3>
+                    <table>
+                        <thead><tr><th>Estado</th><th class="numero">Cantidad</th></tr></thead>
+                        <tbody id="tabla-estados"></tbody>
+                    </table>
+                </section>
+                <section>
+                    <h3>Atenciones por profesional</h3>
+                    <table>
+                        <thead><tr><th>Profesional</th><th class="numero">Atenciones</th></tr></thead>
+                        <tbody id="tabla-profesionales"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <div class="nota-informe">
+                <strong>Cómo se calculó:</strong> los turnos se agrupan por su fecha programada, y las atenciones por la fecha en que se registró la consulta.
+                Los totales pueden ser distintos. Si una cancelación borra el turno de la base de datos, no puede incluirse en el conteo histórico.
+            </div>
+            <footer class="pie-informe">
+                <span>VISTA PREVIA · DATOS FICTICIOS · Sin datos clínicos</span>
+                <span id="periodo-pie"></span>
+            </footer>
+        </article>
+    </main>
+
+    <script>
+        // Ejemplo estático para visualizar el diseño sin una base de datos.
+        const API = "http://localhost:3001";
+        const buscarReal = window.fetch;
+        window.fetch = async () => ({
+            ok: true,
+            json: async () => ({
+                periodo: document.getElementById("periodo").value,
+                fecha_generacion: new Date().toISOString(),
+                turnos: { total: 42, estados: { reservado: 8, en_espera: 2, en_consulta: 1, atendido: 27, no_asistio: 4 } },
+                atenciones: { total: 27, pacientes_unicos: 23 },
+                profesionales: [
+                    { id_profesional: 1, profesional: "Alfredo Cursi", total: 15 },
+                    { id_profesional: 2, profesional: "María López", total: 12 }
+                ]
+            })
+        });
+        const $ = (id) => document.getElementById(id);
+        const formatoNumero = (numero) => Number(numero || 0).toLocaleString("es-AR");
+
+        // Determina el mes actual usando la fecha de la computadora.
+        const hoy = new Date();
+        $("periodo").value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+
+        // Muestra mensajes sin usar las alertas tradicionales del navegador.
+        function informar(texto, error = false) {
+            const aviso = $("mensaje");
+            aviso.textContent = texto;
+            aviso.hidden = !texto;
+            aviso.classList.toggle("error", error);
+        }
+
+        // Construye filas usando textContent para evitar interpretar datos como HTML.
+        function agregarFila(tabla, etiqueta, valor) {
+            const fila = document.createElement("tr");
+            const celdaEtiqueta = document.createElement("td");
+            const celdaValor = document.createElement("td");
+            celdaEtiqueta.textContent = etiqueta;
+            celdaValor.className = "numero";
+            celdaValor.textContent = formatoNumero(valor);
+            fila.append(celdaEtiqueta, celdaValor);
+            tabla.append(fila);
+        }
+
+        // Completa el informe con los valores recibidos desde PostgreSQL.
+        function presentarReporte(datos) {
+            const [ano, mes] = datos.periodo.split("-").map(Number);
+            const fechaMes = new Date(ano, mes - 1, 1);
+            const titulo = fechaMes.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+            const estados = datos.turnos.estados || {};
+
+            $("titulo-mes").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+            $("periodo-pie").textContent = datos.periodo;
+            $("fecha-generacion").textContent = new Date(datos.fecha_generacion).toLocaleString("es-AR");
+            $("total-turnos").textContent = formatoNumero(datos.turnos.total);
+            $("total-atenciones").textContent = formatoNumero(datos.atenciones.total);
+            $("pacientes-unicos").textContent = formatoNumero(datos.atenciones.pacientes_unicos);
+            $("ausencias").textContent = formatoNumero(estados.no_asistio);
+
+            const filasEstados = $("tabla-estados");
+            filasEstados.replaceChildren();
+            agregarFila(filasEstados, "Reservados", estados.reservado);
+            agregarFila(filasEstados, "En espera", estados.en_espera);
+            agregarFila(filasEstados, "En consulta", estados.en_consulta);
+            agregarFila(filasEstados, "Atendidos", estados.atendido);
+            agregarFila(filasEstados, "No asistieron", estados.no_asistio);
+            agregarFila(filasEstados, "Total", datos.turnos.total);
+
+            const filasProfesionales = $("tabla-profesionales");
+            filasProfesionales.replaceChildren();
+            if (!datos.profesionales.length) {
+                const fila = document.createElement("tr");
+                const celda = document.createElement("td");
+                celda.colSpan = 2;
+                celda.textContent = "No hay atenciones registradas en este período.";
+                fila.append(celda);
+                filasProfesionales.append(fila);
+            } else {
+                for (const profesional of datos.profesionales) {
+                    agregarFila(filasProfesionales, profesional.profesional, profesional.total);
+                }
+            }
+            $("reporte").hidden = false;
+            $("imprimir").disabled = false;
+        }
+
+        // Solicita al backend un resumen sin datos clínicos individuales.
+        async function consultar() {
+            const periodo = $("periodo").value;
+            $("reporte").hidden = true;
+            $("imprimir").disabled = true;
+            informar("");
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
+                informar("Seleccioná un mes válido.", true);
+                return;
+            }
+            $("consultar").disabled = true;
+            try {
+                const respuesta = await fetch(`${API}/admin/reportes/mensual?mes=${encodeURIComponent(periodo)}`);
+                const datos = await respuesta.json();
+                if (!respuesta.ok) throw new Error(datos.mensaje || "No se pudo obtener el reporte.");
+                presentarReporte(datos);
+            } catch (error) {
+                informar(error.message || "No se pudo consultar el reporte.", true);
+            } finally {
+                $("consultar").disabled = false;
+            }
+        }
+
+        $("consultar").addEventListener("click", consultar);
+        $("periodo").addEventListener("change", () => {
+            $("reporte").hidden = true;
+            $("imprimir").disabled = true;
+        });
+        $("imprimir").addEventListener("click", () => window.print());
+        consultar();
+    </script>
+
+</body>
+</html>

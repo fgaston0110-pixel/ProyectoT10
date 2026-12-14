@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Permite gestionar el catálogo de especialidades médicas. -->
+<html lang="es">
+ <head>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta charset="utf-8">
+   <title>
+    Especialidades
+   </title>
+   <link href="../css/administrador.css" rel="stylesheet"/>
+   <script src="../js/auth.js">
+   </script>
+   <script>
+    // Esta pantalla está reservada para la administración general.
+    if (localStorage.getItem("rol") === "Root") {
+     window.location.replace("panel_administrador.html");
+    }
+   </script>
+  </meta>
+ </head>
+ <body>
+  <h1>
+   🩺 Especialidades
+  </h1>
+  <div class="card">
+   <!-- FORMULARIO: reúne datos del usuario antes de enviarlos al backend. -->
+   <form id="crear">
+    <label>
+     Nombre de especialidad
+     <input id="nombre" maxlength="50" placeholder="Ej.: Pediatría" required=""/>
+    </label>
+    <button>
+     Agregar
+    </button>
+   </form>
+   <p class="mensaje" id="mensaje" role="status">
+   </p>
+  </div>
+  <div class="card">
+   <h2>
+    Especialidades registradas
+   </h2>
+   <ul id="lista">
+   </ul>
+  </div>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = 'http://localhost:3001', msg = document.getElementById('mensaje');
+async function cargar() { try {
+    const r = await fetch(API + '/especialidades');
+    const d = await r.json();
+    const ul = document.getElementById('lista');
+    ul.replaceChildren();
+    d.forEach(e => { const li = document.createElement('li'); li.textContent = e.nombre; ul.append(li); });
+}
+catch (e) {
+    msg.textContent = e.message;
+} }
+document.getElementById('crear').onsubmit = async (e) => { e.preventDefault(); try {
+    const r = await fetch(API + '/especialidades', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: document.getElementById('nombre').value.trim() }) });
+    const d = await r.json();
+    if (!r.ok)
+        throw Error(d.mensaje);
+    msg.textContent = '✅ Especialidad agregada';
+    e.target.reset();
+    await cargar();
+}
+catch (e) {
+    msg.textContent = '❌ ' + e.message;
+} };
+cargar();
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>

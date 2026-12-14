@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!-- OBJETIVO DE ESTA PÁGINA: Segundo paso del alta: crea una cuenta de paciente. -->
+<html lang="es">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Crear cuenta
+  </title>
+  <link href="../css/registo.css" rel="stylesheet"/>
+  <!-- ESTILOS: controlan colores, distribución y adaptación de esta pantalla. -->
+  <style>
+   /* Se conserva el tamaño y distribución original de principal.css / registo.css. */
+.login-container {
+    max-width: calc(100vw - 28px);
+}
+.login-container input, .login-container select {
+    max-width: 100%;
+}
+.login-container button:disabled {
+    opacity: .55;
+    cursor: wait;
+    transform: none;
+}
+.mensaje-app {
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin: 12px 0;
+    font-weight: 600;
+    line-height: 1.45;
+    background: #15233b;
+    color: #e2e8f0;
+    border: 1px solid #64748b;
+    overflow-wrap: anywhere;
+}
+.mensaje-app[hidden] {
+    display: none;
+}
+.mensaje-app.error {
+    background: #4c1d24;
+    color: #fecaca;
+    border-color: #ef4444;
+}
+.mensaje-app.ok {
+    background: #12382b;
+    color: #bbf7d0;
+    border-color: #22c55e;
+}
+.mensaje-app.info {
+    background: #172d52;
+    color: #bfdbfe;
+    border-color: #60a5fa;
+}
+.enlace-form {
+    text-align: center;
+    display: block;
+    color: #dbeafe;
+    margin-top: 12px;
+}
+
+  </style>
+ </head>
+ <body>
+  <div class="login-container">
+   <!-- FORMULARIO: reúne datos del usuario antes de enviarlos al backend. -->
+   <form id="form-cuenta">
+    <h2>
+     Crear cuenta
+    </h2>
+    <p style="color:#e2e8f0;text-align:center">
+     Ingresá tus datos de acceso
+    </p>
+    <label for="usuario">
+     Usuario
+    </label>
+    <input autocomplete="username" id="usuario" required=""/>
+    <label for="contrasena">
+     Contraseña
+    </label>
+    <input autocomplete="new-password" id="contrasena" minlength="8" required="" type="password"/>
+    <label for="confirmar">
+     Repetí la contraseña
+    </label>
+    <input autocomplete="new-password" id="confirmar" required="" type="password"/>
+    <!-- El registro público crea únicamente cuentas de paciente. -->
+    <button id="boton-crear" type="submit">
+     Registrarse
+    </button>
+    <div aria-live="polite" class="mensaje-app" hidden="" id="mensaje-app" role="status">
+    </div>
+    <a class="enlace-form" href="registro.html">
+     Volver a datos personales
+    </a>
+   </form>
+  </div>
+  <!-- JAVASCRIPT: maneja eventos, validaciones y comunicación HTTP con el backend. -->
+  <script>
+   // Dirección del servidor Express: aquí se envían las peticiones HTTP.
+const API = 'http://localhost:3001';
+// Función mensaje(): encapsula una tarea para reutilizarla en esta pantalla.
+function mensaje(texto, tipo = 'info') {
+    // Selecciona la zona de mensajes visible dentro del formulario.
+    const el = document.getElementById('mensaje-app');
+    // Coloca el mensaje como texto seguro, sin interpretarlo como HTML.
+    el.textContent = texto;
+    // Elige el estilo de información, éxito o error según la operación.
+    el.className = 'mensaje-app ' + tipo;
+    // Hace visible el mensaje que estaba oculto.
+    el.hidden = false;
+}
+// Función leerJSON(): encapsula una tarea para reutilizarla en esta pantalla.
+async function leerJSON(respuesta) {
+    // Lee el cuerpo de la respuesta HTTP como texto.
+    const texto = await respuesta.text();
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Convierte el JSON en un objeto; si no hay texto, devuelve un objeto vacío.
+        return texto ? JSON.parse(texto) : {};
+    }
+    catch {
+        throw new Error('El servidor no devolvió JSON. Revisá que el backend esté activo y la ruta exista.');
+    }
+}
+// Las cuentas profesionales se crean desde el panel del Administrador general.
+// Paso 2: crear la cuenta asociada al id_persona del paso anterior.
+// Escucha una acción del usuario y ejecuta la lógica correspondiente.
+document.getElementById('form-cuenta').addEventListener('submit', async (e) => {
+    // Evita que el formulario recargue la página; así controlamos el envío con JavaScript.
+    e.preventDefault();
+    // Busca el botón del formulario para desactivarlo mientras se procesa la petición.
+    const boton = document.getElementById('boton-crear');
+    // Obtiene el nombre de usuario elegido durante el registro.
+    const usuario = document.getElementById('usuario').value.trim();
+    const contraseña = document.getElementById('contrasena').value;
+    // Obtiene la repetición de contraseña para comprobar que coincida.
+    const confirmar = document.getElementById('confirmar').value;
+    // Recupera el ID creado en registro.html; Number lo transforma a un número.
+    const id_persona = Number(localStorage.getItem('id_persona'));
+    // Impide crear una cuenta sin persona válida previamente registrada.
+    if (!Number.isInteger(id_persona) || id_persona <= 0) {
+        mensaje('No se encontró la persona registrada. Volvé al paso anterior.', 'error');
+        return;
+    }
+    // Valida que ambas contraseñas ingresadas sean iguales.
+    if (contraseña !== confirmar) {
+        mensaje('Las contraseñas no coinciden.', 'error');
+        return;
+    }
+    // Exige una longitud mínima de ocho caracteres para la contraseña.
+    if (contraseña.length < 8) {
+        mensaje('La contraseña debe tener al menos 8 caracteres.', 'error');
+        return;
+    }
+    // Evita pulsaciones repetidas que podrían enviar la misma solicitud dos veces.
+    boton.disabled = true;
+    mensaje('Creando cuenta...');
+    // Intentamos la operación; si falla, el bloque catch permite mostrar el error.
+    try {
+        // Realiza una petición HTTP al backend y espera la respuesta.
+        // Envía usuario, contraseña, ID de persona y rol a POST /usuarios.
+        const r = await fetch(API + '/usuarios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_persona, nombre: usuario, contraseña, id_rol: 2 })
+        });
+        // Interpreta la respuesta del alta de usuario.
+        const u = await leerJSON(r);
+        if (!r.ok)
+            throw new Error(u.mensaje || 'No se pudo crear la cuenta.');
+        // Limpia el ID temporal una vez finalizado correctamente el registro.
+        localStorage.removeItem('id_persona');
+        mensaje('✅ Cuenta creada correctamente. Volviendo al inicio de sesión...', 'ok');
+        // Vuelve al login tras mostrar la confirmación al usuario.
+        setTimeout(() => { window.location.replace('inicio_sesion.html'); }, 1100);
+    }
+    catch (err) {
+        console.error(err);
+        mensaje(err.message || 'No se pudo crear la cuenta.', 'error');
+    }
+    finally {
+        // Vuelve a habilitar el botón, incluso si hubo un error (finally).
+        boton.disabled = false;
+    }
+});
+  </script>
+   <!-- Ayuda breve de la sección, disponible con el botón ? o F1. -->
+  <script src="../js/ayuda.js"></script>
+ </body>
+</html>
